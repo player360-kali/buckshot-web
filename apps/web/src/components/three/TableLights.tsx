@@ -75,6 +75,7 @@ export function TableLights({ turn, hasWin }: TableLightsProps) {
       if (winStartRef.current === null) {
         winStartRef.current = state.clock.elapsedTime;
       }
+      group.rotation.set(0, 0, 0);
       const elapsed = state.clock.elapsedTime - winStartRef.current;
       const phase = (elapsed * WIN_BLINK_SPEED) % 1;
       const blink = phase < 0.5 ? 1 : 0;
@@ -87,6 +88,7 @@ export function TableLights({ turn, hasWin }: TableLightsProps) {
     }
 
     winStartRef.current = null;
+
     for (const mat of materialsRef.current) mat.opacity = 1;
 
     if (turnModeRef.current === "pausing") {

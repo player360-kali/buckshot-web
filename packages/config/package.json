@@ -1,0 +1,14 @@
+{
+  "name": "@buckshot/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./typescript/base.json": "./typescript/base.json",
+    "./typescript/library.json": "./typescript/library.json",
+    "./typescript/react.json": "./typescript/react.json",
+    "./typescript/node.json": "./typescript/node.json",
+    "./oxlint": "./oxlint/base.json",
+    "./prettier": "./prettier/.prettierrc.json"
+  }
+}

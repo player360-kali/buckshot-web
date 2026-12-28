@@ -1,0 +1,551 @@
+Quyida **AGENTS.md** faylining kengaytirilgan, to'liq versiyasini yozib beraman. U monorepo tuzilmasi, o'yin qoidalari, itemlar, round mexanikasi, socket event kontraktlari va roadmap'ni o'z ichiga oladi — Codex'ga har safar qayta tushuntirmaslik uchun. Fayl oxirida esa **birinchi Codex prompti** (types paketi uchun) tayyor.
+
+---
+
+# AGENTS.md (to'liq versiya)
+
+```markdown
+# AGENTS.md — Buckshot Web Edition
+
+## 0. Bu fayl haqida
+
+Bu fayl — loyihaning yagona haqiqat manbai (single source of truth).
+Codex har bir vazifani boshlashdan oldin shu faylni o'qishi shart.
+Agar kod va bu fayl ziddiyatga tushsa — foydalanuvchiga xabar ber va
+qaysi biri to'g'ri ekanini so'ra. Hech qachon o'zboshimchalik bilan
+o'zgartirma.
+
+---
+
+## 1. Loyiha haqida
+
+**Buckshot Web Edition** — React, Vite, NestJS va Socket.IO asosida
+yaratiladigan browser-based 3D multiplayer o'yin. Asl _Buckshot Roulette_
+(Mike Klubnika) o'yinining multiplayer mexanikasini 1:1 takrorlaydi,
+lekin **mustaqil original mahsulot** sifatida: barcha 3D modellar,
+teksturalar, audio va UI assetlar o'zimizniki bo'lishi shart.
+
+Maqsad:
+
+- Cinematic atmosfera, birinchi shaxs kamerasi.
+- Navbatga asoslangan multiplayer (2–4 o'yinchi).
+- Interaktiv muhit, inventar, animatsiyalar, yuqori sifatli audio.
+- Desktop, Android va iOS brauzerlarda ishlash.
+
+**Auth, XP, account, coin, matchmaking — YO'Q.** Kirish faqat:
+
+1. Ism kiritish.
+2. "Create Room" → 6 xonali PIN generatsiya qilinadi.
+3. Yoki "Join Room" → PIN kiritish.
+
+Hozircha faqat **local/LAN** o'ynash. Keyinchalik (o'yin mualliflari
+ruxsati bilan) global server qo'shiladi.
+
+---
+
+## 2. Texnologiyalar
+
+### Frontend
+
+- React 19, Vite, TypeScript (strict)
+- Three.js, @react-three/fiber, @react-three/drei
+- Tailwind CSS, shadcn/ui
+
+### Backend
+
+- NestJS, TypeScript (strict), Socket.IO, Zod
+
+### 3D / multimedia
+
+- GLTF/GLB, Web Audio API, WebP/AVIF, KTX2
+
+Yangi dependency qo'shishdan oldin afzallik/kamchilikni yozib,
+foydalanuvchidan tasdiq ol. `any` taqiqlanadi.
+
+---
+
+## 3. Platformalar
+
+- Desktop browsers (mouse + keyboard).
+- Android browsers (touch).
+- iOS browsers (touch).
+- Responsive UI va responsive 3D rendering majburiy.
+
+---
+
+## 4. Monorepo tuzilmasi
+```
+
+buckshot_web/
+├── apps/
+│ ├── web/ # React + Vite frontend
+│ └── server/ # NestJS + Socket.IO backend
+├── packages/
+│ ├── config/ # @buckshot/config
+│ ├── types/ # @buckshot/types
+│ ├── schemas/ # @buckshot/schemas
+│ ├── game-core/ # @buckshot/game-core
+│ ├── networking/ # @buckshot/networking
+│ └── ui/ # @buckshot/ui
+├── assets/ # 3D, audio, texture (godot_edition dan ko'chirilgan)
+├── AGENTS.md
+└── package.json # workspace root (bun/pnpm)
+
+```
+
+### Paketlar va ularning vazifalari
+
+| Paket | Vazifa | Bog'liqliklar |
+|---|---|---|
+| `@buckshot/config` | Base TS/oxlint/prettier config, env validation, umumiy konstantalar | — |
+| `@buckshot/types` | Sof TypeScript: interfaces, type aliases, enums, branded IDs, discriminated unions | — |
+| `@buckshot/schemas` | Zod schemalar, runtime validation, `z.infer<>` | `types` |
+| `@buckshot/game-core` | Sof game engine: state machine, qoidalar, RNG abstraction | `types`, `schemas` |
+| `@buckshot/networking` | Socket.IO event kontraktlari, payload schemalari, client/server event interfeyslari | `types`, `schemas`, `game-core` |
+| `@buckshot/ui` | Reusable React komponentlar, design system, animatsiyalar | `types` |
+
+**Muhim qoidalar:**
+- `types` → hech qanday runtime dependency yo'q (Zod, React, Socket.IO yo'q).
+- `schemas` → faqat `zod` + `types`.
+- `game-core` → sof funksiyalar: `(state, action) => newState | error`.
+  Socket.IO yoki NestJS'ga bog'liq EMAS. Test qilish oson bo'lishi shart.
+- `networking` → event kontraktlari; Zod validatorlar `schemas`dan oladi.
+- `ui` → faqat `types`ga tayanadi, `game-core`ni import qilmaydi.
+
+**Paketlar orasidagi bog'liqlik yo'nalishi:**
+```
+
+config → (hammasi)
+types → schemas → game-core → networking
+types → ui
+
+```
+
+---
+
+## 5. O'yin qoidalari (Buckshot Roulette 1:1)
+
+### 5.1. Asosiy loop
+- Shotgun **live** (qizil) va **blank** (kulrang) shelllar bilan
+  tasodifiy tartibda yuklanadi.
+- O'yinchilarga **nechta live va nechta blank borligi** ko'rsatiladi,
+  lekin tartibi noma'lum.
+- Har navbatda o'yinchi qurolni **o'ziga** yoki **raqibiga** qaratib
+  otadi.
+- **O'ziga blank bilan otsa** → navbat saqlanadi (yana o'q uzadi).
+- **O'ziga live bilan otsa** → HP -1, navbat o'tadi.
+- **Raqibga blank bilan otsa** → hech narsa bo'lmaydi, navbat o'tadi.
+- **Raqibga live bilan otsa** → HP -1, navbat o'tadi.
+- HP 0 bo'lgan o'yinchi **eliminatsiya** qilinadi.
+- Oxirgi tirik qolgan o'yinchi — **g'olib**.
+
+### 5.2. Round tuzilmasi (multiplayer)
+- O'yin **3 round**dan iborat (sozlanadi).
+- **Round 1:** HP = 2 (default), itemlar tarqatilmaydi.
+- **Round 2:** HP = 4, har bir shell load'da itemlar tarqatiladi.
+- **Round 3:** HP = 5, itemlar yana tarqatiladi.
+- Har round boshida shellar qayta yuklanadi.
+- **HP 0 bo'lgan o'yinchi keyingi roundda qatnashmaydi** (eliminatsiya).
+- Round tugagach, tirik qolganlar keyingi roundga o'tadi.
+
+> **Eslatma:** Single-player'dan farqli o'laroq, multiplayerda HP har
+> roundda oshib boradi (2 → 4 → 5). Bu host sozlamalarida o'zgartirilishi
+> mumkin.
+
+### 5.3. Turn order (multiplayer)
+- **Host birinchi navbatni oladi.**
+- Navbat **clockwise** (soat yo'nalishi) bo'yicha aylanadi.
+- **Remote** item ishlatilsa → yo'nalish **counter-clockwise**ga
+  o'zgaradi.
+- 2 o'yinchili o'yinda Remote **hech narsa qilmaydi**.
+- **Jammer** yoki **Handcuffs** ishlatilgan o'yinchi keyingi navbatini
+  o'tkazib yuboradi.
+
+### 5.4. Shell loading
+- Har round boshida host sozlamalariga ko'ra shell soni belgilanadi.
+- Default: 6 shell (3 live + 3 blank), lekin host 4..10 gacha
+  o'zgartira oladi.
+- Live/blank nisbati host tomonidan sozlanadi (default 50/50).
+- **Shell tartibi hech qachon clientga to'liq yuborilmaydi** — faqat
+  live/blank soni ko'rsatiladi.
+
+---
+
+## 6. Itemlar (to'liq ro'yxat)
+
+### 6.1. Standard itemlar (single va multiplayer)
+
+| Item | Effekt | Izoh |
+|---|---|---|
+| **Beer** | Joriy shellni chiqaradi (eject), navbat o'tadi | Shell ko'rinmaydi |
+| **Handcuffs** | Raqib keyingi navbatini o'tkazib yuboradi | Faqat bitta target |
+| **Hand Saw** | Keyingi shot **2 damage** | Faqat live shell bilan |
+| **Magnifying Glass** | Joriy shell turini ko'rsatadi | Live yoki blank |
+| **Cigarettes** | +1 HP (max HP dan oshmaydi) | — |
+| **Burner Phone** | "N-shell: X live, Y blank" kabi ma'lumot | Aniq pozitsiya emas |
+| **Expired Medicine** | 50% +2 HP, 50% -1 HP | Riskli |
+| **Adrenaline** | Raqib itemini o'g'irlab, darhol ishlatadi | Target item tanlanadi |
+| **Inverter** | Joriy shell turini o'zgartiradi (live ↔ blank) | — |
+
+### 6.2. Multiplayer-exclusive itemlar
+
+| Item | Effekt | Izoh |
+|---|---|---|
+| **Jammer** | Tanlangan o'yinchi navbatini o'tkazib yuboradi | Handcuffs'ning multiplayer versiyasi |
+| **Remote** | Turn order yo'nalishini o'zgartiradi (CW ↔ CCW) | 2 o'yinchida ishlamaydi |
+
+> **Muhim:** `Inverter` shell turini o'zgartiradi, `Remote` esa navbat
+> yo'nalishini. Bu ikki xil narsa — aralashtirmang.
+
+### 6.3. Item distribution
+- Round 1: itemlar **yo'q**.
+- Round 2: har bir shell load'da **2 ta** item.
+- Round 3: har bir shell load'da **4 ta** item.
+- Itemlar **random** tanlanadi (host sozlamasiga ko'ra).
+- Har o'yinchining inventari cheklangan (default 8 slot).
+
+---
+
+## 7. Multiplayer arxitekturasi
+
+### 7.1. Umumiy tamoyillar
+- **Server-authoritative**: barcha game state serverda. Client faqat
+  **intent** (action) yuboradi.
+- Client hech qachon shell tartibini, boshqa o'yinchining inventarini
+  yoki maxfiy ma'lumotni bilmaydi.
+- Har bir action **Zod** bilan validatsiya qilinadi.
+- **Duplicate event protection**: har action'ga `actionId` (UUID)
+  beriladi; server `processedActionIds` set'ida tekshiradi.
+- **Server-side timers**: turn timeout (default 30s). Vaqt tugasa,
+  server avtomatik navbatni o'tkazadi.
+- **Reconnection**: `playerId` + `sessionToken` orqali. `reconnectTimeoutMs`
+  (default 60s) ichida qaytish mumkin.
+
+### 7.2. Room lifecycle
+```
+
+create_room → lobby → starting → playing → round_end → playing → ... → game_end
+
+````
+
+- `lobby`: o'yinchilar yig'ilmoqda, host sozlamalarni o'zgartiradi.
+- `starting`: round boshlanmoqda, shellar yuklanmoqda, itemlar
+  tarqatilmoqda.
+- `playing`: navbat o'ynalmoqda.
+- `round_end`: round tugadi, HP yangilanadi, keyingi roundga o'tish.
+- `game_end`: bitta o'yinchi qoldi.
+
+### 7.3. Room sozlamalari (host)
+```typescript
+interface RoomConfig {
+  maxPlayers: 2 | 3 | 4;
+  pin: string;                    // 6 xonali
+  startingHp: number | 'random';
+  shellsPerRound: number;         // 4..10
+  liveRatio: number;              // 0..1
+  itemsPerRound: number | 'random';
+  turnOrder: 'clockwise' | 'counter-clockwise';
+  turnTimeoutMs: number;
+}
+````
+
+### 7.4. Socket.IO event kontraktlari (qisqa)
+
+**Client → Server:**
+
+- `room:create` — `{ name, config }`
+- `room:join` — `{ name, pin }`
+- `room:leave`
+- `game:action` — `{ actionId, action: TurnAction }`
+- `game:ready` — roundga tayyor
+
+**Server → Client:**
+
+- `room:state` — to'liq room state (lobbyda)
+- `game:state` — public game state (shellar soni, HP, navbat)
+- `game:secret` — faqat bitta o'yinchiga (magnifying glass, burner phone)
+- `game:action_result` — action natijasi (barchaga)
+- `game:turn_changed` — yangi navbat
+- `game:round_end` — round natijalari
+- `game:game_end` — g'olib
+- `error` — `{ code, message }`
+
+### 7.5. TurnAction (discriminated union)
+
+```typescript
+type TurnAction =
+  | { type: "shoot_self" }
+  | { type: "shoot_opponent"; targetPlayerId: PlayerId }
+  | {
+      type: "use_item";
+      itemId: ItemId;
+      itemType: ItemType;
+      targetPlayerId?: PlayerId;
+      targetItemId?: ItemId;
+    };
+```
+
+---
+
+## 8. 3D rendering va camera
+
+- Cinematic realism, dark atmospheric environment.
+- Realistic materials, natural lighting, subtle post-processing.
+- **Hybrid first-person camera**: fixed cinematic framing + limited
+  rotation + interactive look mode.
+- Camera system gameplay logic'dan **mustaqil**.
+- Mobile touch, desktop mouse/keyboard.
+
+### Adaptive graphics
+
+- **Low:** 30 FPS target, reduced resolution, minimal post-processing.
+- **Medium:** 45–60 FPS, balanced quality.
+- **High:** 60 FPS, full quality.
+- Performance tizimi FPS/frame time kuzatadi va sifatni avtomatik
+  moslashtiradi.
+
+---
+
+## 9. Audio system
+
+Alohida subsystem: `AudioManager`, `MusicController`,
+`AmbientController`, `SoundEffectController`, `SpatialAudioController`,
+`VolumeController`.
+
+Talablar: background music, ambient, environmental SFX, interaction
+sounds, positional audio, transitions, volume settings. Audio gameplay
+eventlaridan mustaqil boshqariladi.
+
+---
+
+## 10. Asset management
+
+Barcha assetlar `apps/web/public/` da:
+
+- `models/` — statik GLB (0 clip): shotgun/main, items/_, tabletop/health_counter,
+  shell_machine, briefcase_machine, turn_order, environment/_, vfx/*,
+  characters/hands_briefcase
+- `anim/` — animated GLB (embedded clips): shotgun.glb (9), hands.glb (4),
+  hands_on_table.glb (4), table.glb (4), winner_lightshow.glb (4),
+  adrenaline.glb (4)
+- `audio/` — 105 .ogg/.wav (SFX + music subfolder)
+- `ui/` — 23 .png (HUD, screens)
+- `fonts/` — 6 .ttf/.otf (Averia Serif, DotMatrix, FakeReceipt, OldSchool, Steelfish)
+
+Godot `.import` fayllar O'CHIRILGAN — Three.js ishlatmaydi.
+
+**Muhim:** 3 ta klip `KHR_animation_pointer` extension'da (shotgun.glb: RESET,
+barrel grow, barrel remove). Three.js bu extension'ni qo'llab-quvvatlamaydi.
+Bu hand_saw effekti (barrel rangi) — hozircha ishlatilmaydi, keyinroq
+procedural qo'shiladi (server `sawActive` flag → material.color o'zgartirish).
+
+Model path'lari: `apps/web/src/lib/three/models.ts` (MODELS) +
+`apps/web/src/lib/three/animations/clips.ts` (CLIPS).
+
+---
+
+## 11. Code quality
+
+- TypeScript **strict mode**.
+- `any` — taqiqlanadi (agar iloji bo'lmasa, sababini commentda yoz).
+- Kichik, qayta ishlatiladigan modullar.
+- Business logic ≠ UI logic.
+- Frontend ↔ backend kontraktlari type-safe.
+- Zod validation har chegarada.
+- Keraksiz abstraction yo'q.
+- Takroriy kod kamaytiriladi.
+- Dependency'lar asossiz ko'paytirilmaydi.
+
+---
+
+## 12. Performance
+
+Draw call optimization, geometry reuse, texture compression, lazy
+loading, asset preloading, instanced rendering, memory management,
+efficient React rendering, mobile GPU optimization.
+
+3D va audio fayllar kerak bo'lmaganda yuklanmaydi. Memory leak va
+ortiqcha GPU allocation taqiqlanadi.
+
+---
+
+## 13. Codex ish tartibi (majburiy)
+
+1. Ish boshlashdan oldin **shu AGENTS.md**ni o'qi.
+2. `godot_edition`dan kerakli assetlarni eslab qol yoki `assets/`ga
+   ko'chir.
+3. Mavjud arxitekturani tushunmasdan fayl o'zgartirma.
+4. Katta o'zgarishdan oldin **reja tuz** va foydalanuvchiga ko'rsat.
+5. Vazifani kichik, tekshiriladigan bosqichlarga ajrat.
+6. Har bosqichdan keyin `tsc --noEmit` va mavjud testlarni bajar.
+7. Ishlamaydigan yoki tekshirilmagan kodni "tayyor" dema.
+8. O'zgarishlarni qisqa qilib hujjatlashtir.
+9. Ishlaydigan funksiyani sababsiz buzma.
+10. Muhim qarorni foydalanuvchiga tushuntir.
+
+**Asosiy qoida: sifat, barqarorlik, performance va maintainability
+tezlikdan ustun.**
+
+---
+
+## 14. Development roadmap
+
+### Phase 0 — Foundation ✅ TUGAGAN
+
+- [x] `@buckshot/config`
+- [x] `@buckshot/types`
+- [x] `@buckshot/schemas`
+
+### Phase 1 — Game engine ✅ TUGAGAN
+
+- [x] `@buckshot/game-core` — applyTurnAction, createGameState, startNextRound,
+      RNG (mulberry32), shell loading, 11 item effektlari, turn management,
+      round transitions. 35 ta test o'tdi.
+
+### Phase 2 — Server ✅ TUGAGAN
+
+- [x] `@buckshot/networking` — Socket.IO event kontraktlari + Zod schemas
+- [x] `apps/server` — NestJS gateway, RoomService (in-memory), SessionService
+      (crypto tokens), TurnTimerService, GameService. Phase 2A (shoot) +
+      Phase 2B (timer, disconnect, session resume) testlari o'tdi.
+
+### Phase 3 — UI 🟡 QISMAN
+
+- [x] `@buckshot/ui` — cn() utility (faqat)
+- [x] `apps/web` 3D infra: lib/three/, hooks/, stores/, components/three/
+      (Device tier, Quality presets, Model, ModelAnimated, Shotgun, MuzzleFlash,
+      animation queue/sequencer, Pose interpolation)
+- [x] `apps/web` `pages/GamePage.tsx` (Codex yozgan: 3D scene + HUD + socket)
+- [ ] `@buckshot/ui` komponentlar (Button, Input, Card, Dialog, Field) — YO'Q
+- [ ] `apps/web` `HomePage` — YO'Q
+- [ ] `apps/web` `LobbyPage` — YO'Q ← HOZIR SHU YERDA
+- [ ] `apps/web` `room-store` + `useSocketSetup` — YO'Q
+- [ ] `apps/web` `GamePage` to'g'rilash (SCENE_SCALE, Placed, redirect) — YO'Q
+
+### Phase 4 — 3D polish ⏳ KEYIN
+
+- [ ] Scene layout: layout.ts qiymatlari (briefcase, shotgun) — sinash kerak
+- [ ] Camera system (hybrid first-person)
+- [ ] 3D animatsiya integratsiyasi: mapEventsToSteps → queue → Shotgun/Shell
+- [ ] Audio subsystem (AudioManager, MusicController, SFX)
+- [ ] Post-processing (bloom, vignette — high preset)
+
+### Phase 5 — Polish ⏳ KEYIN
+
+- [ ] Mobile touch controls
+- [ ] Performance tuning (KTX2, Draco, LOD)
+- [ ] Rematch, Kick, Forfeit, Reconnect timeout
+- [ ] LAN test (2–4 o'yinchi)
+
+---
+
+## 15. Hozirgi holat
+
+**Server ishlaydi** (3–4 o'yinchi, real-time, full o'yin loop).
+
+**Frontend:**
+
+- `apps/web/src/lib/socket.ts` — typed Socket.IO singleton (autoConnect: false)
+- `apps/web/src/stores/session-store.ts` — persisted (playerId, sessionToken, name, pin)
+- `apps/web/src/stores/game-store.ts` — gameState, room, secretEvents
+- `apps/web/src/stores/animation-queue.ts` — animation queue
+- `apps/web/src/pages/GamePage.tsx` — 3D scene + HUD + socket listeners
+- `apps/web/src/pages/DevPreviewPage.tsx` — 3D asset preview (Model/Anim/Clips/Scene tab)
+- `apps/web/src/App.tsx` — Router: `/game` → GamePage, `/` → DevPreviewPage (vaqtincha)
+
+**Hozirgi vazifa (Phase 3):** Lobby page + room-store + useSocketSetup.
+HomePage keyingi qadam (Lobby'dagi dev forma ko'chiriladi).
+
+**Muhim:** GamePage'da 3D scene hali to'g'ri proporsiyada emas (SCENE_SCALE +
+Placed integratsiya qilinmagan). Bu — Phase 4, hozir emas.
+
+---
+
+## Codex uchun birinchi prompt (types paketi)
+
+Bu promptni Codex'ga bering — AGENTS.md'ni o'qigan bo'lishi shart:
+
+```
+
+Read AGENTS.md at repo root first. Follow sections 4, 5, 6, 10, 13
+strictly.
+
+TASK: Implement @buckshot/types package (packages/types).
+
+CONTEXT:
+
+- Monorepo. packages/types currently has only package.json,
+  tsconfig.json, src/index.ts stub.
+- This package must contain ONLY pure TypeScript domain types:
+  interfaces, type aliases, enums, discriminated unions, branded IDs,
+  default config constants.
+- ZERO runtime dependencies (no Zod, no React, no Socket.IO).
+- DO NOT implement validation, networking, or game logic.
+
+FILES TO CREATE (under packages/types/src/):
+
+1. ids.ts — branded IDs: PlayerId, RoomId, ItemId, ShellId
+   - asPlayerId, asRoomId, asItemId, asShellId helpers.
+
+2. enums.ts —
+   ShellType = 'live' | 'blank'
+   GamePhase = 'lobby' | 'starting' | 'playing' | 'round_end' | 'game_end'
+   TurnActionType = 'shoot_self' | 'shoot_opponent' | 'use_item'
+   ItemType = 'hand_saw' | 'magnifying_glass' | 'cigarettes' | 'beer'
+   | 'handcuffs' | 'inverter' | 'burner_phone' | 'expired_medicine'
+   | 'adrenaline' | 'remote' | 'jammer'
+   DisconnectReason = 'timeout' | 'client_disconnect' | 'kicked'
+
+3. player.ts — Player, PlayerConnectionState
+   Player: id, name, hp, maxHp, inventory: ItemId[], isHost,
+   isConnected, skipNextTurn
+   PlayerConnectionState: playerId, connected, lastSeenAt,
+   reconnectDeadline
+
+4. room.ts — Room, RoomConfig
+   RoomConfig: maxPlayers: 2|3|4, pin: string, startingHp: number,
+   shellsPerRound: number, liveRatio: number, itemsPerRound: number,
+   turnOrder: 'clockwise'|'counter-clockwise', turnTimeoutMs: number
+   Room: id, pin, hostId, players, phase, config, createdAt, updatedAt
+
+5. game-state.ts — Shell, TurnState, RoundState, GameState
+   TurnState: currentPlayerId, direction: 1 | -1, shotCount,
+   handcuffsActive, sawActive
+   RoundState: roundNumber, shells: Shell[], currentShellIndex,
+   ejectedShells, startedAt
+   GameState: roomId, phase, round, turn, lastAction (nullable)
+
+6. items.ts — Item, ItemDefinition
+   ItemDefinition: type, name, description, consumable, requiresTarget
+
+7. actions.ts — TurnAction (discriminated union), ActionError,
+   ActionResult<T>
+   TurnAction:
+   | { type: 'shoot_self' }
+   | { type: 'shoot_opponent'; targetPlayerId: PlayerId }
+   | { type: 'use_item'; itemId: ItemId; itemType: ItemType;
+   targetPlayerId?: PlayerId; targetItemId?: ItemId }
+   ActionError = 'not_your_turn' | 'invalid_phase' | 'invalid_target'
+   | 'item_not_in_inventory' | 'item_requires_target'
+   | 'item_not_targetable' | 'player_dead'
+   ActionResult<T> = { ok: true; data: T } | { ok: false; error: ActionError }
+
+8. config.ts — GameConfig, DEFAULT_GAME_CONFIG
+   Defaults: minPlayers 2, maxPlayers 4, startingHp 4,
+   shellsPerRound 6, itemsPerRound 3, liveRatio 0.5,
+   turnTimeoutMs 30000, reconnectTimeoutMs 60000
+
+9. index.ts — re-export everything.
+
+CONSTRAINTS:
+
+- tsconfig already extends @buckshot/config/typescript/library.json.
+- Use `import type` for type-only imports.
+- No `any`.
+- Run `bun run typecheck` (add script if missing:
+  "typecheck": "tsc --noEmit").
+- Report: files created, type decisions, tsc result.
+
+DO NOT touch schemas, game-core, networking, ui.
+DO NOT add dependencies to package.json.
+```

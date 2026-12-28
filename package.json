@@ -1,0 +1,32 @@
+{
+  "name": "buckshot",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo dev",
+    "preview": "turbo preview",
+    "build": "turbo build",
+    "lint": "oxlint .",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "format": "prettier --write . --config packages/config/prettier/.prettierrc.json",
+    "format:check": "prettier --check . --config packages/config/prettier/.prettierrc.json",
+    "clean": "turbo clean"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "oxlint": "^1.98.0",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.17",
+    "typescript": "7.1.2"
+  },
+  "packageManager": "bun@1.3.8",
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "types": ["bun"]
+  },
+  "extends": "../config/typescript/base.json",
+  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "exclude": ["node_modules", "dist"]
+}

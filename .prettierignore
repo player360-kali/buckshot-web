@@ -1,0 +1,9 @@
+node_modules/
+.turbo/
+dist/
+build/
+coverage/
+.git/
+bun.lock
+*.lock
+godot_edition/

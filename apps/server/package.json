@@ -1,0 +1,38 @@
+{
+  "name": "@buckshot/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/main.ts",
+    "start": "bun src/main.ts",
+    "build": "bun run typecheck && nest build -b swc",
+    "preview": "bun run build && bun dist/main.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/platform-socket.io": "^11.0.0",
+    "@nestjs/websockets": "^11.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "socket.io": "^4.7.0",
+    "zod": "^4.6.7",
+    "@buckshot/types": "workspace:*",
+    "@buckshot/schemas": "workspace:*",
+    "@buckshot/networking": "workspace:*",
+    "@buckshot/game-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@buckshot/config": "workspace:*",
+    "@nestjs/cli": "^12.1.0",
+    "@swc/cli": "^0.8.2",
+    "@swc/core": "^1.16.32",
+    "@types/bun": "latest",
+    "@types/node": "^22.0.0",
+    "typescript": "npm:typescript@6",
+    "typescript-7": "npm:typescript@7.1.2"
+  }
+}

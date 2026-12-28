@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://c1lsjag5udk2d"
+path="res://.godot/imported/music main second loop_room.ogg-01acc0b527afdf3d2c921cc023021561.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/music/music main second loop_room.ogg"
+dest_files=["res://.godot/imported/music main second loop_room.ogg-01acc0b527afdf3d2c921cc023021561.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

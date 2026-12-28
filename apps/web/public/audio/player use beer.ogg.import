@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://b3airseayremf"
+path="res://.godot/imported/player use beer.ogg-114b0e4eeee5de66cd3e6a2ea7410ddf.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/player use beer.ogg"
+dest_files=["res://.godot/imported/player use beer.ogg-114b0e4eeee5de66cd3e6a2ea7410ddf.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

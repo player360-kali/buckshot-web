@@ -14,6 +14,8 @@ import { PlayerMonitor } from "./PlayerMonitor";
 import { TableLights } from "./TableLights";
 import { ShellMachine } from "./shell-machine/ShellMachine";
 import type { ShellType } from "@buckshot/types";
+import { TabletopShotgun } from "./TabletopShotgun";
+import { CharacterHead } from "./CharacterHead";
 
 export interface ScenePlayer {
   seat: SeatId;
@@ -31,6 +33,7 @@ export interface GameSceneContentProps {
   shellTypes?: readonly ShellType[];
   showDebug?: boolean;
   showGrid?: boolean;
+  isShotgunLocked?: boolean;
 }
 
 const MVP_SHELL_TYPES: readonly ShellType[] = [
@@ -55,12 +58,14 @@ export function GameSceneContent({
   showDebug = false,
   showGrid = false,
   isShellMachineOpen = false,
+  isShotgunLocked = false,
 }: GameSceneContentProps) {
   const activeSeatSet = new Set(players.map((p) => p.seat));
   const turnProp: "left" | "right" = turnDirection === "ccw" ? "left" : "right";
 
   return (
     <group>
+      <Model path={MODELS.main} scale={SCENE_SCALE} />
       {showGrid && (
         <Grid
           args={[10, 10]}
@@ -88,29 +93,19 @@ export function GameSceneContent({
       {/* Characters — floating heads. POV player's own head is hidden. */}
       {players.map((player) => {
         if (player.seat === povSeat) return null;
-        const s = SEATS[player.seat];
         return (
-          <group
+          <CharacterHead
             key={`char-${player.seat}`}
-            position={s.position}
-            rotation={[0, s.rotationY, 0]}
-            scale={SCENE_SCALE * 3}
-          >
-            <Model path={MODELS[player.seat]} />
-            {/* Current-turn indicator: small yellow sphere floating above head */}
-            {player.isCurrent && (
-              <mesh position={[0, 1.5, 0]}>
-                <sphereGeometry args={[0.18]} />
-                <meshBasicMaterial color="#ffcc44" />
-              </mesh>
-            )}
-          </group>
+            seat={player.seat}
+            isCurrent={player.isCurrent}
+          />
         );
       })}
 
       <group scale={SCENE_SCALE}>
         <Table speed={800} step={-2} />
         <TableLights turn={turnProp} hasWin={hasWin} />
+        <TabletopShotgun lock={isShotgunLocked} />
         <ShellMachine shellTypes={shellTypes} open={isShellMachineOpen} />
 
         {SEAT_ORDER.map((seat) => {

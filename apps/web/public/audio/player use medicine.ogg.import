@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dktehjohjy5c7"
+path="res://.godot/imported/player use medicine.ogg-4c12e97886864ca73bed7df191ba8170.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/player use medicine.ogg"
+dest_files=["res://.godot/imported/player use medicine.ogg-4c12e97886864ca73bed7df191ba8170.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

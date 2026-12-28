@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cbm4ddb4mwms6"
+path="res://.godot/imported/health counter error4.ogg-c0e56a791b11df26c1bc98fe93ca8808.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/health counter error4.ogg"
+dest_files=["res://.godot/imported/health counter error4.ogg-c0e56a791b11df26c1bc98fe93ca8808.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

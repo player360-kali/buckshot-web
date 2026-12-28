@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://1qeocncrllu0"
+path="res://.godot/imported/rack shotgun.ogg-484b9b6276ede88b12066547c9ea15a8.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/rack shotgun.ogg"
+dest_files=["res://.godot/imported/rack shotgun.ogg-484b9b6276ede88b12066547c9ea15a8.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

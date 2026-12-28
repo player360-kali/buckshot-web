@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://clnd7wrteyymg"
+path="res://.godot/imported/pick up magnifier.ogg-a3f3ae1b786773063d294514d25d50df.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/pick up magnifier.ogg"
+dest_files=["res://.godot/imported/pick up magnifier.ogg-a3f3ae1b786773063d294514d25d50df.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

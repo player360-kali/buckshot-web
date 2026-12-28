@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 import { type Group } from "three";
 import { Model } from "./Model";
 import { MODELS } from "@/lib/three/models";
-import { TabletopShotgun } from "./TabletopShotgun";
 
 const BASE_Y = (Math.PI / 4) * 3;
 const STEP_ANGLE = Math.PI / 2;
@@ -81,8 +80,6 @@ export function Table({ speed = 160, step }: TableProps) {
       <group ref={rotatorRef} rotation={[0, BASE_Y, 0]}>
         <Model path={MODELS.tableRotatorRing} rotation={[0, Math.PI / 4, 0]} />
         <Model path={MODELS.centralRotateSequence} />
-
-        <TabletopShotgun lock />
       </group>
     </>
   );

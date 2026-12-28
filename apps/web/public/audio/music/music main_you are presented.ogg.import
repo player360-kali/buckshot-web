@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://b8xsi8hwrvlsr"
+path="res://.godot/imported/music main_you are presented.ogg-1a57daa0e3e565658a94d75810e12a3c.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/music/music main_you are presented.ogg"
+dest_files=["res://.godot/imported/music main_you are presented.ogg-1a57daa0e3e565658a94d75810e12a3c.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

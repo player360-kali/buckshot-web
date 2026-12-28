@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://dilto1vbpfqqn"
+path="res://.godot/imported/round indicator hum.ogg-059745c64c11784034da4f62992d54d0.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/round indicator hum.ogg"
+dest_files=["res://.godot/imported/round indicator hum.ogg-059745c64c11784034da4f62992d54d0.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

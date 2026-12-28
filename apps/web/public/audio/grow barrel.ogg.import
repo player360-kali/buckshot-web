@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://bchycavkchcnr"
+path="res://.godot/imported/grow barrel.ogg-8259c0a2eaf5466a26d6ac7216cc5f6e.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/grow barrel.ogg"
+dest_files=["res://.godot/imported/grow barrel.ogg-8259c0a2eaf5466a26d6ac7216cc5f6e.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

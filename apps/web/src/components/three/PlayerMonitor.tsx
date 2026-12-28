@@ -26,7 +26,7 @@ export function PlayerMonitor({ hp, maxHp, seat, active }: PlayerMonitorProps) {
       <Model path={MODELS.ownMonitor} />
       <group
         position={MONITOR_CHARGER}
-        rotation={[Math.PI / 2, 0, Math.PI / 2]}
+        rotation={[Math.PI / 2, 0, -Math.PI / 2]}
       >
         {active && (
           <ChargeRow

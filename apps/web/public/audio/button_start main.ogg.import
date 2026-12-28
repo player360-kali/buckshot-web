@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://d3csfp4ch4kqg"
+path="res://.godot/imported/button_start main.ogg-4cd3f18dedca876b8c86461c54b426cf.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/button_start main.ogg"
+dest_files=["res://.godot/imported/button_start main.ogg-4cd3f18dedca876b8c86461c54b426cf.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://c7tedscttthwr"
+path="res://.godot/imported/pick up inverter.ogg-2f4ce78c423f777f39d0fd7e3e46b30f.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/pick up inverter.ogg"
+dest_files=["res://.godot/imported/pick up inverter.ogg-2f4ce78c423f777f39d0fd7e3e46b30f.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

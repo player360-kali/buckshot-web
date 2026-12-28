@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://35fhafo3yvss"
+path="res://.godot/imported/kick door enter backroom.ogg-99ae3f3d5953c659d61db4df96e17a0e.oggvorbisstr"
+
+[deps]
+
+source_file="res://public/audio/kick door enter backroom.ogg"
+dest_files=["res://.godot/imported/kick door enter backroom.ogg-99ae3f3d5953c659d61db4df96e17a0e.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

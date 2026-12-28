@@ -22,10 +22,14 @@ import {
   GameSceneContent,
   type ScenePlayer,
 } from "@/components/three/GameSceneContent";
+import { CameraController } from "@/components/three/CameraController";
+import type { CameraView } from "@/lib/three/cameras";
 import { SEATS, activeSeats, type SeatId } from "@/lib/three/layout";
 import LightCenter from "@/components/three/LightCenter";
 
 type Mode = "model" | "anim" | "clips" | "scene";
+type SandboxCameraKind =
+  "pov" | "tableCenter" | "shellMachine" | "inventory" | "focusCurrent";
 
 function Sequencer() {
   useAnimationSequencer();
@@ -48,16 +52,20 @@ export default function DevPreviewPage() {
 
   // ── Sandbox state ──
   const [sandboxCurrentSeat, setSandboxCurrentSeat] = useState<SeatId>("N");
+  const [sandboxPovSeat, setSandboxPovSeat] = useState<SeatId>("N");
   const [sandboxDirection, setSandboxDirection] = useState<"cw" | "ccw">("cw");
   const [sandboxHasWin, setSandboxHasWin] = useState(false);
   const [sandboxIsShellMachineOpen, setSandboxIsShellMachineOpen] =
     useState(false);
+  const [sandboxIsShotgunLocked, setSandboxIsShotgunLocked] = useState(false);
   const [sandboxHp, setSandboxHp] = useState<Record<SeatId, number>>({
     N: 5,
     E: 5,
     S: 5,
     W: 5,
   });
+  const [sandboxCameraKind, setSandboxCameraKind] =
+    useState<SandboxCameraKind>("pov");
 
   const activeSeatList = useMemo(
     () => activeSeats(previewPlayerCount),
@@ -67,7 +75,9 @@ export default function DevPreviewPage() {
   useEffect(() => {
     if (!activeSeatList.includes(sandboxCurrentSeat))
       setSandboxCurrentSeat(activeSeatList[0]!);
-  }, [activeSeatList, sandboxCurrentSeat]);
+    if (sandboxPovSeat && !activeSeatList.includes(sandboxPovSeat))
+      setSandboxPovSeat(activeSeatList[0]!);
+  }, [activeSeatList, sandboxCurrentSeat, sandboxPovSeat]);
 
   const previewPlayers: ScenePlayer[] = useMemo(() => {
     return activeSeatList.map((seat) => ({
@@ -84,6 +94,20 @@ export default function DevPreviewPage() {
       [seat]: Math.max(0, Math.min(5, prev[seat] + delta)),
     }));
   };
+
+  // Resolve sandbox camera kind → CameraView
+  const cameraView: CameraView = useMemo(() => {
+    if (sandboxCameraKind === "pov") {
+      if (!sandboxPovSeat) return { kind: "tableCenter" };
+      return { kind: "pov", seat: sandboxPovSeat };
+    }
+    if (sandboxCameraKind === "focusCurrent") {
+      return { kind: "focusPlayer", seat: sandboxCurrentSeat };
+    }
+    if (sandboxCameraKind === "tableCenter") return { kind: "tableCenter" };
+    if (sandboxCameraKind === "shellMachine") return { kind: "shellMachine" };
+    return { kind: "inventory" };
+  }, [sandboxCameraKind, sandboxPovSeat, sandboxCurrentSeat]);
 
   return (
     <div className="flex h-screen w-screen bg-black text-white">
@@ -239,6 +263,44 @@ export default function DevPreviewPage() {
               ))}
             </div>
 
+            <div className="mb-2 text-white/40">POV seat:</div>
+            <div className="mb-3 flex gap-1">
+              {activeSeatList.map((seat) => (
+                <button
+                  key={seat}
+                  onClick={() => setSandboxPovSeat(seat)}
+                  className={`flex-1 rounded p-1 text-xs ${
+                    sandboxPovSeat === seat ? "bg-white/20" : "bg-white/5"
+                  }`}
+                >
+                  {seat}
+                </button>
+              ))}
+            </div>
+
+            <div className="mb-2 text-white/40">Camera view:</div>
+            <div className="mb-3 grid grid-cols-3 gap-1">
+              {(
+                [
+                  ["pov", "POV"],
+                  ["shellMachine", "Machine"],
+                  ["focusCurrent", "Focus"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  onClick={() => setSandboxCameraKind(k)}
+                  className={`rounded p-1 text-[10px] ${
+                    sandboxCameraKind === k
+                      ? "bg-white/20 font-bold"
+                      : "bg-white/5"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
             <div className="mb-2 text-white/40">Turn direction:</div>
             <div className="mb-3 flex gap-1">
               <button
@@ -293,7 +355,7 @@ export default function DevPreviewPage() {
               {sandboxHasWin ? "WIN — ON" : "WIN — OFF"}
             </button>
 
-            <div className="mb-2 text-white/40">Win state:</div>
+            <div className="mb-2 text-white/40">Shell machine:</div>
             <button
               onClick={() => setSandboxIsShellMachineOpen((v) => !v)}
               className={`mb-3 w-full rounded p-1 text-xs ${
@@ -302,15 +364,24 @@ export default function DevPreviewPage() {
                   : "bg-white/5"
               }`}
             >
-              {sandboxIsShellMachineOpen
-                ? "Shell machine — OPEN"
-                : "Shell machine — CLOSE"}
+              {sandboxIsShellMachineOpen ? "OPEN" : "CLOSED"}
+            </button>
+
+            <div className="mb-2 text-white/40">Shotgun lock:</div>
+            <button
+              onClick={() => setSandboxIsShotgunLocked((v) => !v)}
+              className={`mb-3 w-full rounded p-1 text-xs ${
+                sandboxIsShotgunLocked
+                  ? "bg-amber-500/40 font-bold"
+                  : "bg-white/5"
+              }`}
+            >
+              {sandboxIsShotgunLocked ? "LOCKED" : "UNLOCKED"}
             </button>
 
             <p className="mt-2 text-[10px] text-white/40">
-              Sandbox — no socket needed. Yellow sphere = current turn.
-              Direction change → 900ms pause → reverse spin. HP changes → charge
-              fade/ping.
+              Camera transitions 600ms. POV seat hides that player's head. God
+              mode → no head hidden, camera falls back to Table view.
             </p>
           </>
         )}
@@ -320,7 +391,12 @@ export default function DevPreviewPage() {
         <Canvas
           shadows={quality.shadows}
           dpr={quality.dpr}
-          camera={{ position: SEATS.N.camera, fov: 55 }}
+          camera={{
+            position: SEATS.N.camera,
+            fov: 58.5,
+            near: 0.05,
+            far: 4000,
+          }}
           gl={{
             antialias: quality.antialias,
             toneMapping: THREE.ACESFilmicToneMapping,
@@ -365,21 +441,25 @@ export default function DevPreviewPage() {
             )}
 
             {mode === "scene" && (
-              <GameSceneContent
-                players={previewPlayers}
-                showDebug
-                showGrid
-                isShellMachineOpen={sandboxIsShellMachineOpen}
-                povSeat={sandboxCurrentSeat}
-                turnDirection={sandboxDirection}
-                hasWin={sandboxHasWin}
-                shellTypes={["blank", "live"]}
-              />
+              <>
+                <CameraController view={cameraView} povSeat={sandboxPovSeat} />
+                <GameSceneContent
+                  players={previewPlayers}
+                  showDebug
+                  showGrid
+                  isShellMachineOpen={sandboxIsShellMachineOpen}
+                  isShotgunLocked={sandboxIsShotgunLocked}
+                  povSeat={sandboxPovSeat}
+                  turnDirection={sandboxDirection}
+                  hasWin={sandboxHasWin}
+                  shellTypes={["blank", "live"]}
+                />
+              </>
             )}
             <LightCenter position={[0, 7.75, 0]} />
           </Suspense>
           <Sequencer />
-          <OrbitControls />
+          {mode !== "scene" && <OrbitControls />}
           {import.meta.env.DEV && <Stats />}
         </Canvas>
       </div>

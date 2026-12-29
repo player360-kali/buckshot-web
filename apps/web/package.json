@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "git lfs pull && tsc --noEmit && vite build",
     "preview": "bun run build && vite preview",
     "typecheck": "tsc --noEmit"
   },

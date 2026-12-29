@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "AUTH=$(printf 'x-access-token:%s' \"$GH_LFS_TOKEN\" | base64 | tr -d '\\n') && git -c \"http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH\" lfs pull && tsc --noEmit && vite build",
+    "build": "test -n \"$GH_LFS_TOKEN\" || (echo 'GH_LFS_TOKEN is missing!' && exit 1); AUTH=$(printf 'player360-kali:%s' \"$GH_LFS_TOKEN\" | base64 | tr -d '\\n') && git -c \"http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH\" lfs pull && tsc --noEmit && vite build",
     "preview": "bun run build && vite preview",
     "typecheck": "tsc --noEmit"
   },

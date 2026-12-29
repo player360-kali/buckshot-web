@@ -1,8 +1,8 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
-import { IoAdapter } from "@nestjs/platform-socket.io";
 import { AppModule } from "./app.module";
 import { env } from "./env";
+import { CustomIoAdapter } from "./custom-io.adapter";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -12,15 +12,16 @@ async function bootstrap() {
     },
   });
 
-  app.useWebSocketAdapter(new IoAdapter(app));
+  app.setGlobalPrefix("api");
+
+  app.useWebSocketAdapter(new CustomIoAdapter(app));
+
   app.enableCors({
     origin: env.CORS_ORIGIN.split(",").map((s) => s.trim()),
     credentials: true,
   });
 
   await app.listen(env.PORT, "0.0.0.0");
-  console.log(`[server] listening on http://localhost:${env.PORT}`);
-  //
 }
 
 bootstrap().catch((err) => {

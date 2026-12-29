@@ -7,7 +7,7 @@ import type {
 export type WebSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 export const socket: WebSocket = io({
-  path: "/socket.io",
+  path: "/api",
   transports: ["websocket"],
   autoConnect: false,
   withCredentials: true,

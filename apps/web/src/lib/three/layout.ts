@@ -154,19 +154,27 @@ export function monitorCounterTransform(seat: SeatId): Placement {
   return placeAt(MONITOR_CENTER, MONITOR_WORLD[seat], MONITOR_ROTATION[seat]);
 }
 
-// === Briefcase ===
-const BRIEFCASE_CENTER: Vec3 = [0, 10.01, -0.05];
-export const BRIEFCASE_EXTRA_SCALE = 0.5;
-export const BRIEFCASE_WORLD: Vec3 = [0.8, 0.5, 0.8];
+// ── BRIEFCASE PER SEAT ───────────────────────────────────────
+// N seat anchor — user-tuned default (verified in Scene tab).
+// Other seats derived by rotating this anchor around table center
+// by (seat.rotationY - N.rotationY).
+//
+// NOTE: these values are NOT from SEATS[seat].position — briefcase
+// sits at its own offset from center, not at seat position.
+const BRIEFCASE_N_POSITION: Vec3 = [-0.08, 1, -9];
+const BRIEFCASE_N_ROTATION: Vec3 = [0, Math.PI / 2, 0];
 
-export const BRIEFCASE_PLACEMENT: { position: Vec3; extraScale: number } = {
-  position: [
-    BRIEFCASE_WORLD[0] / SCENE_SCALE -
-      BRIEFCASE_EXTRA_SCALE * BRIEFCASE_CENTER[0],
-    BRIEFCASE_WORLD[1] / SCENE_SCALE -
-      BRIEFCASE_EXTRA_SCALE * BRIEFCASE_CENTER[1],
-    BRIEFCASE_WORLD[2] / SCENE_SCALE -
-      BRIEFCASE_EXTRA_SCALE * BRIEFCASE_CENTER[2],
-  ],
-  extraScale: BRIEFCASE_EXTRA_SCALE,
-};
+export function briefcaseTransformForSeat(seat: SeatId): {
+  position: Vec3;
+  rotation: Vec3;
+} {
+  // Angle from N → seat (0 for N, ±90° for E/W, 180° for S)
+  const angleDiff = SEATS[seat].rotationY - SEATS.N.rotationY;
+  const position = rotateYVec(BRIEFCASE_N_POSITION, angleDiff);
+  const rotation: Vec3 = [
+    BRIEFCASE_N_ROTATION[0],
+    BRIEFCASE_N_ROTATION[1] + angleDiff,
+    BRIEFCASE_N_ROTATION[2],
+  ];
+  return { position, rotation };
+}

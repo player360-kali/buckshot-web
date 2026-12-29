@@ -66,6 +66,7 @@ export default function DevPreviewPage() {
   });
   const [sandboxCameraKind, setSandboxCameraKind] =
     useState<SandboxCameraKind>("pov");
+  const [sandboxIsBriefcaseOpen, setSandboxIsBriefcaseOpen] = useState(false);
 
   const activeSeatList = useMemo(
     () => activeSeats(previewPlayerCount),
@@ -379,6 +380,18 @@ export default function DevPreviewPage() {
               {sandboxIsShotgunLocked ? "LOCKED" : "UNLOCKED"}
             </button>
 
+            <div className="mb-2 text-white/40">Briefcase:</div>
+            <button
+              onClick={() => setSandboxIsBriefcaseOpen((v) => !v)}
+              className={`mb-3 w-full rounded p-1 text-xs ${
+                sandboxIsBriefcaseOpen
+                  ? "bg-amber-500/40 font-bold"
+                  : "bg-white/5"
+              }`}
+            >
+              {sandboxIsBriefcaseOpen ? "OPEN" : "CLOSED"}
+            </button>
+
             <p className="mt-2 text-[10px] text-white/40">
               Camera transitions 600ms. POV seat hides that player's head. God
               mode → no head hidden, camera falls back to Table view.
@@ -449,8 +462,9 @@ export default function DevPreviewPage() {
                   showGrid
                   isShellMachineOpen={sandboxIsShellMachineOpen}
                   isShotgunLocked={sandboxIsShotgunLocked}
-                  povSeat={sandboxPovSeat}
+                  isBriefcaseOpen={sandboxIsBriefcaseOpen}
                   turnDirection={sandboxDirection}
+                  povSeat={sandboxPovSeat}
                   hasWin={sandboxHasWin}
                   shellTypes={["blank", "live"]}
                 />

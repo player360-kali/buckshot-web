@@ -27,6 +27,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .cache
 *.tsbuildinfo
 .turbo
+.cert
 
 # IntelliJ based IDEs
 .idea
@@ -35,6 +36,3 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .DS_Store
 godot_edition/
 bun.lock
-
-# 3D
-public

@@ -8,6 +8,8 @@ export const MODELS = {
   shotgunShellsBatch: "/models/shotgun/shells_batch.glb",
 
   // Items
+  briefcase: "/models/items/briefcase.glb",
+  briefcaseLid: "/models/items/briefcase_lid.glb",
   itemBeer: "/models/items/beer.glb",
   itemCigarettes: "/models/items/cigarettes.glb",
   itemHandsaw: "/models/items/handsaw.glb",

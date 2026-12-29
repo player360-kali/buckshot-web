@@ -40,7 +40,7 @@ export function ShellMachine({
 
   return (
     <ShellTimeContext.Provider value={timeRef}>
-      <group position={[0, 0.85, 0.065]} rotation={[0, (Math.PI / 4) * 3, 0]}>
+      <group position={[0.046, 0.85, 0.046]} rotation={[0, Math.PI, 0]}>
         <ShellLids />
         <ShellSectionOne />
         <ShellChain shellTypes={shellTypes} />

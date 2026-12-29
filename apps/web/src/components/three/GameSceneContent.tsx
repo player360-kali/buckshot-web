@@ -7,15 +7,15 @@ import {
   SEAT_ORDER,
   CAMERA_TARGET,
   type SeatId,
+  briefcaseTransformForSeat,
 } from "@/lib/three/layout";
 import { Table } from "./Table";
 import { HealthCounter } from "./HealthCounter";
 import { PlayerMonitor } from "./PlayerMonitor";
 import { TableLights } from "./TableLights";
-import { ShellMachine } from "./shell-machine/ShellMachine";
 import type { ShellType } from "@buckshot/types";
-import { TabletopShotgun } from "./TabletopShotgun";
 import { CharacterHead } from "./CharacterHead";
+import { Briefcase } from "./items/Briefcase";
 
 export interface ScenePlayer {
   seat: SeatId;
@@ -34,6 +34,8 @@ export interface GameSceneContentProps {
   showDebug?: boolean;
   showGrid?: boolean;
   isShotgunLocked?: boolean;
+  isBriefcaseOpen?: boolean;
+  currentSeat?: SeatId;
 }
 
 const MVP_SHELL_TYPES: readonly ShellType[] = [
@@ -59,6 +61,8 @@ export function GameSceneContent({
   showGrid = false,
   isShellMachineOpen = false,
   isShotgunLocked = false,
+  isBriefcaseOpen = false,
+  currentSeat,
 }: GameSceneContentProps) {
   const activeSeatSet = new Set(players.map((p) => p.seat));
   const turnProp: "left" | "right" = turnDirection === "ccw" ? "left" : "right";
@@ -103,10 +107,15 @@ export function GameSceneContent({
       })}
 
       <group scale={SCENE_SCALE}>
-        <Table speed={800} step={-2} />
+        <Table
+          step={-2}
+          speed={800}
+          shellTypes={shellTypes}
+          isShotgunLocked={isShotgunLocked}
+          isShellMachineOpen={isShellMachineOpen}
+        />
+
         <TableLights turn={turnProp} hasWin={hasWin} />
-        <TabletopShotgun lock={isShotgunLocked} />
-        <ShellMachine shellTypes={shellTypes} open={isShellMachineOpen} />
 
         {SEAT_ORDER.map((seat) => {
           const player = players.find((p) => p.seat === seat);
@@ -118,6 +127,22 @@ export function GameSceneContent({
               hp={player?.hp ?? 0}
               maxHp={player?.maxHp ?? 0}
               active={isActive}
+            />
+          );
+        })}
+
+        {players.map((p) => {
+          if (p.hp === 0) return null;
+          const briefcaseSeat: SeatId =
+            currentSeat && activeSeatSet.has(currentSeat)
+              ? currentSeat
+              : (p.seat ?? "N");
+          const briefcaseT = briefcaseTransformForSeat(briefcaseSeat);
+          return (
+            <Briefcase
+              open={isBriefcaseOpen}
+              position={briefcaseT.position}
+              rotation={briefcaseT.rotation}
             />
           );
         })}

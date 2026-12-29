@@ -3,6 +3,9 @@ import { useEffect, useRef } from "react";
 import { type Group } from "three";
 import { Model } from "./Model";
 import { MODELS } from "@/lib/three/models";
+import { TabletopShotgun } from "./TabletopShotgun";
+import { ShellMachine } from "./shell-machine/ShellMachine";
+import type { ShellType } from "@buckshot/types";
 
 const BASE_Y = (Math.PI / 4) * 3;
 const STEP_ANGLE = Math.PI / 2;
@@ -27,9 +30,18 @@ function easeSlotClunk(t: number): number {
 interface TableProps {
   speed?: number;
   step: number;
+  isShotgunLocked?: boolean;
+  shellTypes: readonly ShellType[];
+  isShellMachineOpen?: boolean;
 }
 
-export function Table({ speed = 160, step }: TableProps) {
+export function Table({
+  speed = 160,
+  step,
+  isShotgunLocked = false,
+  shellTypes,
+  isShellMachineOpen = false,
+}: TableProps) {
   const rotatorRef = useRef<Group | null>(null);
   const animRef = useRef({
     fromY: BASE_Y,
@@ -80,6 +92,9 @@ export function Table({ speed = 160, step }: TableProps) {
       <group ref={rotatorRef} rotation={[0, BASE_Y, 0]}>
         <Model path={MODELS.tableRotatorRing} rotation={[0, Math.PI / 4, 0]} />
         <Model path={MODELS.centralRotateSequence} />
+
+        <TabletopShotgun lock={isShotgunLocked} />
+        <ShellMachine shellTypes={shellTypes} open={isShellMachineOpen} />
       </group>
     </>
   );

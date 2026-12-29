@@ -67,7 +67,7 @@ export const TabletopShotgun = ({ lock }: { lock: boolean }) => {
   useLockAnim(pivotRef2, lock);
 
   return (
-    <group rotation={[0, Math.PI, 0]}>
+    <group rotation={[0, Math.PI / 4, 0]}>
       <Model path={MODELS.shotgunTabletop} />
 
       <group position={[2, 0.68, -2.4]}>

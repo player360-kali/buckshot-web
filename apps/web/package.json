@@ -10,10 +10,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@buckshot/networking": "workspace:*",
-    "@buckshot/schemas": "workspace:*",
-    "@buckshot/types": "workspace:*",
-    "@buckshot/ui": "workspace:*",
+    "@buckshot/networking": "*",
+    "@buckshot/schemas": "*",
+    "@buckshot/types": "*",
+    "@buckshot/ui": "*",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
@@ -28,7 +28,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@buckshot/config": "workspace:*",
+    "@buckshot/config": "*",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.12",

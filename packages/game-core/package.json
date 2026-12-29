@@ -7,8 +7,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@buckshot/types": "workspace:*",
-    "@buckshot/schemas": "workspace:*"
+    "@buckshot/types": "*",
+    "@buckshot/schemas": "*"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

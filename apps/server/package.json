@@ -20,13 +20,13 @@
     "rxjs": "^7.8.1",
     "socket.io": "^4.7.0",
     "zod": "^4.6.7",
-    "@buckshot/types": "workspace:*",
-    "@buckshot/schemas": "workspace:*",
-    "@buckshot/networking": "workspace:*",
-    "@buckshot/game-core": "workspace:*"
+    "@buckshot/types": "*",
+    "@buckshot/schemas": "*",
+    "@buckshot/networking": "*",
+    "@buckshot/game-core": "*"
   },
   "devDependencies": {
-    "@buckshot/config": "workspace:*",
+    "@buckshot/config": "*",
     "@nestjs/cli": "^12.1.0",
     "@swc/cli": "^0.8.2",
     "@swc/core": "^1.16.32",

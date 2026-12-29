@@ -20,6 +20,7 @@ async function bootstrap() {
 
   await app.listen(env.PORT, "0.0.0.0");
   console.log(`[server] listening on http://localhost:${env.PORT}`);
+  //
 }
 
 bootstrap().catch((err) => {

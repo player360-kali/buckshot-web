@@ -58,11 +58,6 @@ export const MODELS = {
 
   // Environment
   main: "/models/environment/main.glb",
-  room: "/models/environment/room.glb",
-  backroom4: "/models/environment/backroom_4.glb",
-  backroom6: "/models/environment/backroom_6.glb",
-  interior4: "/models/environment/interior_4.glb",
-  interior5: "/models/environment/interior_5.glb",
 
   // VFX
   muzzleFlash: "/models/vfx/muzzle_flash.glb",

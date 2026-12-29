@@ -3,14 +3,23 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --clean --out-dir dist",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@buckshot/types": "*",
     "zod": "^4.6.7"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
+  "devDependencies": {
+    "tsup": "^8.5.1"
   }
 }

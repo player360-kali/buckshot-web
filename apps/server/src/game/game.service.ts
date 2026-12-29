@@ -151,7 +151,7 @@ export class GameService {
     const actionId = "timeout-" + now;
     const publicEvents: PublicEvent[] = [
       { type: "turn_timeout", data: { playerId: previousPlayerId } },
-      ...advanced.skippedPlayerIds.map((playerId): PublicEvent => ({
+      ...advanced.skippedPlayerIds.map((playerId: string): PublicEvent => ({
         type: "player_turn_skipped",
         data: { playerId },
       })),

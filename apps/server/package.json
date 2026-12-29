@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun --watch src/main.ts",
     "start": "bun src/main.ts",
-    "build": "bun run typecheck && nest build -b swc",
+    "build": "bun run typecheck && nest build -b swc && bun run scripts/fix-imports.ts",
     "preview": "bun run build && bun dist/main.js",
     "typecheck": "tsc --noEmit"
   },
@@ -32,7 +32,6 @@
     "@swc/core": "^1.16.32",
     "@types/bun": "latest",
     "@types/node": "^22.0.0",
-    "typescript": "npm:typescript@6",
-    "typescript-7": "npm:typescript@7.1.2"
+    "typescript": "^6.0.3"
   }
 }

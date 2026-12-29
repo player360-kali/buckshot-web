@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "test -n \"$GH_LFS_TOKEN\" || (echo 'GH_LFS_TOKEN is missing!' && exit 1); AUTH=$(printf 'player360-kali:%s' \"$GH_LFS_TOKEN\" | base64 | tr -d '\\n') && git -c \"http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH\" lfs pull && tsc --noEmit && vite build",
+    "build": "echo '=== ENVIRONMENT ===' && which git && git --version && (git lfs version || true) && echo '=== LFS CHECK ===' && test -n \"$GH_LFS_TOKEN\" || (echo 'GH_LFS_TOKEN missing' && exit 1); AUTH=$(printf 'player360-kali:%s' \"$GH_LFS_TOKEN\" | base64 | tr -d '\\n') && git -c \"http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH\" lfs pull && echo '=== VERIFY MODEL ===' && head -c 4 public/models/shell_machine/red_shell.glb && echo && test \"$(head -c 4 public/models/shell_machine/red_shell.glb)\" = 'glTF' && tsc --noEmit && vite build",
     "preview": "bun run build && vite preview",
     "typecheck": "tsc --noEmit"
   },

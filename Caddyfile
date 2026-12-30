@@ -1,0 +1,24 @@
+https://localhost:4173 {
+    tls internal
+
+    # Static fayllar (dist)
+    root * ~/apps/buckshot_web/apps/web/dist
+    file_server
+
+    # SPA fallback — barcha 404 → index.html
+    try_files {path} /index.html
+
+    # Service Worker — cache header'lari
+    @sw path /sw.js
+    header @sw Cache-Control "no-cache"
+
+    # 3D modellar — immutable cache
+    @models path /models/* /anim/*
+    header @models Cache-Control "public, max-age=31536000, immutable"
+
+    # Socket.IO proxy → server
+    reverse_proxy /socket.io/* http://127.0.0.1:3000 {
+        # WebSocket uchun
+        header_up Host {host}
+    }
+}

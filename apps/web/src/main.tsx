@@ -10,17 +10,19 @@ createRoot(document.getElementById("root")!).render(<App />);
 
 const registerSW = () => {
   console.log("[SW] registering...");
-  navigator.serviceWorker
-    .register("/sw.js", { scope: "/" })
-    .then((reg) => {
-      console.log("[SW] registered, scope:", reg.scope);
-      console.log("[SW] active:", Boolean(reg.active));
-      console.log("[SW] installing:", Boolean(reg.installing));
-      console.log("[SW] waiting:", Boolean(reg.waiting));
-    })
-    .catch((err) => {
-      console.error("[SW] registration failed:", err);
-    });
+  if ("serviceWorker" in navigator && import.meta.env.PROD) {
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/" })
+      .then((reg) => {
+        console.log("[SW] registered, scope:", reg.scope);
+        console.log("[SW] active:", Boolean(reg.active));
+        console.log("[SW] installing:", Boolean(reg.installing));
+        console.log("[SW] waiting:", Boolean(reg.waiting));
+      })
+      .catch((err) => {
+        console.error("[SW] registration failed:", err);
+      });
+  }
 };
 
 if ("serviceWorker" in navigator) {

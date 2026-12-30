@@ -140,6 +140,7 @@ export function GameSceneContent({
           const briefcaseT = briefcaseTransformForSeat(briefcaseSeat);
           return (
             <Briefcase
+              key={p.seat}
               open={isBriefcaseOpen}
               position={briefcaseT.position}
               rotation={briefcaseT.rotation}

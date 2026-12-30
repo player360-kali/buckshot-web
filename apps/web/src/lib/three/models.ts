@@ -7,16 +7,48 @@ export const MODELS = {
   shotgunShell: "/models/shotgun/single_shell.glb",
   shotgunShellsBatch: "/models/shotgun/shells_batch.glb",
 
-  // Items
-  briefcase: "/models/items/briefcase.glb",
-  briefcaseLid: "/models/items/briefcase_lid.glb",
-  itemBeer: "/models/items/beer.glb",
-  itemCigarettes: "/models/items/cigarettes.glb",
-  itemHandsaw: "/models/items/handsaw.glb",
-  itemBurnerPhone: "/models/items/burner_phone.glb",
-  itemInverter: "/models/items/inverter.glb",
-  itemJammer: "/models/items/jammer.glb",
-  itemBriefcase: "/models/items/briefcase.glb",
+  // ── Item sub-parts ──────────────────────────────────────────
+  // Adrenaline
+  itemAdrenalineCap: "/models/items/adrenaline/adrenaline_cap.glb",
+  itemAdrenalineBody: "/models/items/adrenaline/adrenaline_body.glb",
+
+  // Beer
+  itemBeerCap: "/models/items/beer/beer_cap.glb",
+  itemBeerBody: "/models/items/beer/beer_body.glb",
+  itemBeerTab: "/models/items/beer/beer_tab.glb",
+
+  // Burner phone
+  itemBurnerPhoneBody: "/models/items/burner_phone/phone_body.glb",
+  itemBurnerPhoneScreen: "/models/items/burner_phone/phone_screen.glb",
+
+  // Cigarette (4 sub-parts)
+  itemCigarette: "/models/items/cigarette/cigarette.glb",
+  itemCigaretteCap: "/models/items/cigarette/cigarette_cap.glb",
+  itemCigaretteBody: "/models/items/cigarette/cigarette_body.glb",
+  itemCigaretteLighter: "/models/items/cigarette/lighter.glb",
+
+  // Glass (magnifying glass — intact + broken)
+  itemGlassIntact: "/models/items/glass/glass_intact.glb",
+  itemGlassBroken: "/models/items/glass/broken_glass.glb",
+
+  // Handsaw
+  itemHandsawBlade: "/models/items/handsaw/handsaw_blade.glb",
+  itemHandsawHandle: "/models/items/handsaw/handsaw_handle.glb",
+
+  // Inverter
+  itemInverterBody: "/models/items/inverter/inverter_body.glb",
+  itemInverterRotator: "/models/items/inverter/inverter_rotator.glb",
+
+  // Jammer (4 buttons + body)
+  itemJammerBody: "/models/items/jammer/jammer_body.glb",
+  itemJammerButtonConfirm: "/models/items/jammer/button_confirm.glb",
+  itemJammerButtonForward: "/models/items/jammer/button_forward.glb",
+  itemJammerButtonLeft: "/models/items/jammer/button_left.glb",
+  itemJammerButtonRight: "/models/items/jammer/button_right.glb",
+
+  // Remote
+  itemRemoteBlinker: "/models/items/remote/remote_blinker.glb",
+  itemRemoteBody: "/models/items/remote/remote_body.glb",
 
   // Tabletop
   healthCounter: "/models/tabletop/health_counter.glb",

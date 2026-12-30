@@ -24,10 +24,17 @@ import {
 } from "@/components/three/GameSceneContent";
 import { CameraController } from "@/components/three/CameraController";
 import type { CameraView } from "@/lib/three/cameras";
-import { SEATS, activeSeats, type SeatId } from "@/lib/three/layout";
+import {
+  SCENE_SCALE,
+  SEATS,
+  activeSeats,
+  type SeatId,
+} from "@/lib/three/layout";
 import LightCenter from "@/components/three/LightCenter";
+import type { ItemType } from "@buckshot/types";
+import { ItemModel } from "@/components/three/ItemModel";
 
-type Mode = "model" | "anim" | "clips" | "scene";
+type Mode = "model" | "anim" | "clips" | "scene" | "items";
 type SandboxCameraKind =
   "pov" | "tableCenter" | "shellMachine" | "inventory" | "focusCurrent";
 
@@ -39,7 +46,7 @@ function Sequencer() {
 export default function DevPreviewPage() {
   const device = useDevice();
   const quality = useQuality();
-  const [mode, setMode] = useState<Mode>("scene");
+  const [mode, setMode] = useState<Mode>("items");
   const [selectedPath, setSelectedPath] = useState<string>(MODELS.shotgun);
   const [selectedClipModel, setSelectedClipModel] =
     useState<ClipModelKey>("shotgun");
@@ -67,6 +74,12 @@ export default function DevPreviewPage() {
   const [sandboxCameraKind, setSandboxCameraKind] =
     useState<SandboxCameraKind>("pov");
   const [sandboxIsBriefcaseOpen, setSandboxIsBriefcaseOpen] = useState(false);
+
+  const [selectedItemType, setSelectedItemType] =
+    useState<ItemType>("cigarettes");
+  const [itemState, setItemState] = useState<"idle" | "active" | "highlighted">(
+    "idle",
+  );
 
   const activeSeatList = useMemo(
     () => activeSeats(previewPlayerCount),
@@ -153,7 +166,7 @@ export default function DevPreviewPage() {
         </div>
 
         <div className="mb-3 flex flex-wrap gap-1">
-          {(["model", "anim", "clips", "scene"] as const).map((m) => (
+          {(["model", "anim", "clips", "scene", "items"] as const).map((m) => (
             <button
               key={m}
               className={`flex-1 rounded p-1 text-xs ${
@@ -204,6 +217,50 @@ export default function DevPreviewPage() {
             >
               Shoot opponent
             </button>
+          </>
+        )}
+
+        {mode === "items" && (
+          <>
+            <div className="mb-2 text-white/40">Items (9):</div>
+            {(
+              [
+                "beer",
+                "cigarettes",
+                "hand_saw",
+                "magnifying_glass",
+                "inverter",
+                "burner_phone",
+                "adrenaline",
+                "remote",
+                "jammer",
+              ] as const
+            ).map((t) => (
+              <button
+                key={t}
+                onClick={() => setSelectedItemType(t)}
+                className={`block w-full truncate rounded p-1 text-left hover:bg-white/10 ${
+                  selectedItemType === t ? "bg-white/20 font-bold" : ""
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+
+            <div className="mt-3 mb-2 text-white/40">State:</div>
+            <div className="flex gap-1">
+              {(["idle", "active", "highlighted"] as const).map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setItemState(s)}
+                  className={`flex-1 rounded p-1 text-xs ${
+                    itemState === s ? "bg-white/20 font-bold" : "bg-white/5"
+                  }`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
           </>
         )}
 
@@ -469,6 +526,16 @@ export default function DevPreviewPage() {
                   shellTypes={["blank", "live"]}
                 />
               </>
+            )}
+
+            {mode === "items" && (
+              <Bounds fit clip observe margin={1.2}>
+                <ItemModel
+                  scale={SCENE_SCALE}
+                  type={selectedItemType}
+                  state={itemState}
+                />
+              </Bounds>
             )}
             <LightCenter position={[0, 7.75, 0]} />
           </Suspense>

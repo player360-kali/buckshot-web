@@ -38,3 +38,4 @@ godot_edition/
 bun.lock
 .vercel
 .env*
+CaddyFile

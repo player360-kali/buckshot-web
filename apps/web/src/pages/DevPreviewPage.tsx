@@ -31,7 +31,7 @@ import {
   type SeatId,
 } from "@/lib/three/layout";
 import LightCenter from "@/components/three/LightCenter";
-import type { ItemType } from "@buckshot/types";
+import type { Item, ItemType } from "@buckshot/types";
 import { ItemModel } from "@/components/three/ItemModel";
 
 type Mode = "model" | "anim" | "clips" | "scene" | "items";
@@ -46,7 +46,7 @@ function Sequencer() {
 export default function DevPreviewPage() {
   const device = useDevice();
   const quality = useQuality();
-  const [mode, setMode] = useState<Mode>("items");
+  const [mode, setMode] = useState<Mode>("scene");
   const [selectedPath, setSelectedPath] = useState<string>(MODELS.shotgun);
   const [selectedClipModel, setSelectedClipModel] =
     useState<ClipModelKey>("shotgun");
@@ -77,9 +77,50 @@ export default function DevPreviewPage() {
 
   const [selectedItemType, setSelectedItemType] =
     useState<ItemType>("cigarettes");
-  const [itemState, setItemState] = useState<"idle" | "active" | "highlighted">(
-    "idle",
-  );
+  const [itemState, setItemState] = useState<"idle" | "active">("idle");
+
+  const [debugInventories] = useState<Record<SeatId, Array<Item | null>>>({
+    N: [
+      { id: "n-1" as Item["id"], type: "adrenaline" },
+      { id: "n-2" as Item["id"], type: "remote" },
+      { id: "n-4" as Item["id"], type: "cigarettes" },
+      { id: "n-5" as Item["id"], type: "hand_saw" },
+      { id: "n-6" as Item["id"], type: "inverter" },
+      { id: "n-3" as Item["id"], type: "burner_phone" },
+      { id: "n-7" as Item["id"], type: "jammer" },
+      { id: "n-8" as Item["id"], type: "magnifying_glass" },
+    ],
+    E: [
+      { id: "e-1" as Item["id"], type: "adrenaline" },
+      { id: "e-2" as Item["id"], type: "remote" },
+      { id: "e-3" as Item["id"], type: "burner_phone" },
+      { id: "e-4" as Item["id"], type: "cigarettes" },
+      { id: "e-5" as Item["id"], type: "hand_saw" },
+      { id: "e-7" as Item["id"], type: "jammer" },
+      { id: "e-6" as Item["id"], type: "inverter" },
+      { id: "e-8" as Item["id"], type: "magnifying_glass" },
+    ],
+    S: [
+      { id: "s-1" as Item["id"], type: "adrenaline" },
+      { id: "s-2" as Item["id"], type: "remote" },
+      { id: "s-3" as Item["id"], type: "burner_phone" },
+      { id: "s-4" as Item["id"], type: "cigarettes" },
+      { id: "s-5" as Item["id"], type: "hand_saw" },
+      { id: "s-6" as Item["id"], type: "inverter" },
+      { id: "s-7" as Item["id"], type: "jammer" },
+      { id: "s-8" as Item["id"], type: "magnifying_glass" },
+    ],
+    W: [
+      { id: "w-1" as Item["id"], type: "adrenaline" },
+      { id: "w-2" as Item["id"], type: "remote" },
+      { id: "w-3" as Item["id"], type: "burner_phone" },
+      { id: "w-4" as Item["id"], type: "cigarettes" },
+      { id: "w-5" as Item["id"], type: "hand_saw" },
+      { id: "w-6" as Item["id"], type: "inverter" },
+      { id: "w-7" as Item["id"], type: "jammer" },
+      { id: "w-8" as Item["id"], type: "beer" },
+    ],
+  });
 
   const activeSeatList = useMemo(
     () => activeSeats(previewPlayerCount),
@@ -249,7 +290,7 @@ export default function DevPreviewPage() {
 
             <div className="mt-3 mb-2 text-white/40">State:</div>
             <div className="flex gap-1">
-              {(["idle", "active", "highlighted"] as const).map((s) => (
+              {(["idle", "active"] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => setItemState(s)}
@@ -524,6 +565,12 @@ export default function DevPreviewPage() {
                   povSeat={sandboxPovSeat}
                   hasWin={sandboxHasWin}
                   shellTypes={["blank", "live"]}
+                  mySeat={sandboxPovSeat}
+                  inventory={debugInventories[sandboxPovSeat]}
+                  inventories={debugInventories}
+                  onItemClick={(item, slot) =>
+                    console.log("item click:", item.type, "slot:", slot)
+                  }
                 />
               </>
             )}

@@ -1,14 +1,9 @@
-import type { RoomConfig } from '@buckshot/types';
+import type { RoomConfig } from "@buckshot/types";
+import { DEFAULT_ROOM_CONFIG_VALUES } from "@buckshot/types";
 
-/** Default lobby settings. The PIN is generated when a room is created. */
-export const DEFAULT_ROOM_CONFIG: Omit<RoomConfig, 'pin'> = {
-  maxPlayers: 4,
-  startingHp: 2,
-  shellsPerRound: 6,
-  liveRatio: 0.5,
-  itemsPerRound: [0, 2, 4],
-  maxItemsPerPlayer: 8,
-  turnOrder: 'clockwise',
-  turnTimeoutMs: 30_000,
-  firstPlayerId: null,
-};
+/**
+ * Default lobby settings. PIN generated per room.
+ * Values derived from DEFAULT_GAME_CONFIG — single source of truth.
+ */
+export const DEFAULT_ROOM_CONFIG: Omit<RoomConfig, "pin"> =
+  DEFAULT_ROOM_CONFIG_VALUES;

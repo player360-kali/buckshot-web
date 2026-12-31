@@ -1,5 +1,11 @@
 import { z } from "zod";
-import type { DisconnectReason, GamePhase, ItemType, ShellType, TurnActionType } from "@buckshot/types";
+import type {
+  DisconnectReason,
+  GamePhase,
+  ItemType,
+  ShellType,
+  TurnActionType,
+} from "@buckshot/types";
 
 export const ShellTypeSchema: z.ZodType<ShellType> = z.enum(["live", "blank"]);
 
@@ -22,10 +28,8 @@ export const ItemTypeSchema: z.ZodType<ItemType> = z.enum([
   "magnifying_glass",
   "cigarettes",
   "beer",
-  "handcuffs",
   "inverter",
   "burner_phone",
-  "expired_medicine",
   "adrenaline",
   "remote",
   "jammer",

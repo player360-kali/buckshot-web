@@ -3,7 +3,7 @@
 ## 0. Bu fayl haqida
 
 Bu fayl — loyihaning yagona haqiqat manbai (single source of truth).
-Har bir AI / Codex ish boshlashdan oldin shu faylni to'liq o'qishi shart.
+Har bir AI / Codex / CLI ish boshlashdan oldin shu faylni to'liq o'qishi shart.
 Agar kod va bu fayl ziddiyatga tushsa — foydalanuvchiga xabar ber va
 qaysi biri to'g'ri ekanini so'ra. Hech qachon o'zboshimchalik bilan
 o'zgartirma.
@@ -28,7 +28,7 @@ Maqsad:
 - Cinematic atmosfera, birinchi shaxs kamerasi.
 - Navbatga asoslangan multiplayer (2–4 o'yinchi).
 - Interaktiv muhit, inventar, animatsiyalar, yuqori sifatli audio.
-- Desktop, Android va iOS braozerlarda ishlash.
+- Desktop, Android va iOS brauzerlarda ishlash.
 
 **Auth, XP, account, coin, matchmaking — YO'Q.** Kirish faqat:
 
@@ -151,9 +151,9 @@ _(Server allaqachon shu qoidalarga muvofiq to'liq ishlaydi)_
 ### 5.2. Round tuzilmasi (multiplayer)
 
 - O'yin **3 round**dan iborat (sozlanadi).
-- **Round 1:** HP = 2 (default), itemlar tarqatilmaydi.
-- **Round 2:** HP = 4, har bir shell load'da itemlar tarqatiladi.
-- **Round 3:** HP = 5, itemlar yana tarqatiladi.
+- **Round 1:** HP = 3 (default), itemlar tarqatiladi (3 ta).
+- **Round 2:** HP = 4, itemlar tarqatiladi (3 ta).
+- **Round 3:** HP = 5, itemlar tarqatiladi (3 ta).
 - Har round boshida shellar qayta yuklanadi.
 - **HP 0 bo'lgan o'yinchi keyingi roundda qatnashmaydi** (eliminatsiya).
 - Round tugagach, tirik qolganlar keyingi roundga o'tadi.
@@ -170,47 +170,54 @@ _(Server allaqachon shu qoidalarga muvofiq to'liq ishlaydi)_
 ### 5.4. Shell loading
 
 - Har round boshida host sozlamalariga ko'ra shell soni belgilanadi.
-- Default: 6 shell (3 live + 3 blank), lekin host 4..10 gacha
-  o'zgartira oladi.
-- Live/blank nisbati host tomonidan sozlanadi (default 50/50).
+- **Random 1..10** (agar host "random" tanlasa) yoki host qiymati (4..10).
+- Live/blank nisbati **random 0..1** (0 = all blank, 1 = all live) yoki host qiymati.
 - **Shell tartibi hech qachon clientga to'liq yuborilmaydi** — faqat
   live/blank soni ko'rsatiladi.
+- Shell tugagach — **qayta yuklanadi** (round davom etadi), round tugashi
+  faqat HP 0 bo'lganda.
 
 ---
 
 ## 6. Itemlar (to'liq ro'yxat)
 
-### 6.1. Standard itemlar
+### 6.1. Multiplayer itemlari (9 ta — `ItemType`da mavjud)
 
-| Item                 | Effekt                                         |
-| -------------------- | ---------------------------------------------- |
-| **Beer**             | Joriy shellni chiqaradi (eject), navbat o'tadi |
-| **Handcuffs**        | Raqib keyingi navbatini o'tkazib yuboradi      |
-| **Hand Saw**         | Keyingi shot **2 damage** (faqat live bilan)   |
-| **Magnifying Glass** | Joriy shell turini ko'rsatadi                  |
-| **Cigarettes**       | +1 HP (max HP dan oshmaydi)                    |
-| **Burner Phone**     | "N-shell: X live, Y blank" ma'lumoti           |
-| **Expired Medicine** | 50% +2 HP, 50% -1 HP                           |
-| **Adrenaline**       | Raqib itemini o'g'irlab, darhol ishlatadi      |
-| **Inverter**         | Joriy shell turini o'zgartiradi (live ↔ blank) |
+| Item                 | Effekt                                                                   |
+| -------------------- | ------------------------------------------------------------------------ |
+| **Beer**             | Joriy shellni chiqaradi (eject), **navbat o'tadi**                       |
+| **Hand Saw**         | Keyingi shot **2 damage** (faqat live bilan)                             |
+| **Magnifying Glass** | Joriy shell turini ko'rsatadi                                            |
+| **Cigarettes**       | +1 HP (max HP dan oshmaydi)                                              |
+| **Burner Phone**     | "N-shell: X live, Y blank" ma'lumoti                                     |
+| **Adrenaline**       | Raqib itemini o'g'irlab, darhol ishlatadi                                |
+| **Inverter**         | Joriy shell turini o'zgartiradi (live ↔ blank)                           |
+| **Jammer**           | Tanlangan o'yinchi navbatini o'tkazib yuboradi                           |
+| **Remote**           | Turn order yo'nalishini o'zgartiradi (CW ↔ CCW). 2 o'yinchida ishlamaydi |
 
-### 6.2. Multiplayer-exclusive itemlar
-
-| Item       | Effekt                                                                   |
-| ---------- | ------------------------------------------------------------------------ |
-| **Jammer** | Tanlangan o'yinchi navbatini o'tkazib yuboradi                           |
-| **Remote** | Turn order yo'nalishini o'zgartiradi (CW ↔ CCW). 2 o'yinchida ishlamaydi |
+> **Eslatma:** `handcuffs` va `expired_medicine` — dealer-only, multiplayer'da
+> YO'Q (olib tashlangan). `ItemType`dan ham olib tashlangan.
 
 > **Muhim:** `Inverter` — shell turini, `Remote` — navbat yo'nalishini.
 > Aralashtirmang.
 
-### 6.3. Item distribution
+### 6.2. Item distribution
 
-- Round 1: itemlar **yo'q**.
-- Round 2: har shell load'da **2 ta** item.
-- Round 3: har shell load'da **4 ta** item.
+- Round 1: **3 ta** item har o'yinchiga.
+- Round 2: **3 ta** item har o'yinchiga.
+- Round 3: **3 ta** item har o'yinchiga.
 - Itemlar **random** tanlanadi.
 - Har o'yinchining inventari cheklangan (default 8 slot).
+- Inventory to'lgan bo'lsa — qo'shimcha item berilmaydi.
+
+### 6.3. Item ishlatish qoidalari
+
+- `Beer` — navbat **o'tadi** (`advanceTurn: true`).
+- Boshqa barcha itemlar — navbat **saqlanadi** (`advanceTurn: false`).
+- `Adrenaline` — raqib itemini o'g'irlab, **darhol** ishlatadi; navbat
+  `advanceTurn` ichki itemga bog'liq (beer o'g'irlansa — navbat o'tadi).
+- Targeted itemlar: `handcuffs`, `jammer`, `adrenaline` — `targetPlayerId` talab qiladi.
+- `Adrenaline` — qo'shimcha `targetItemId` talab qiladi.
 
 ---
 
@@ -225,7 +232,8 @@ _(Server allaqachon shu qoidalarga muvofiq to'liq ishlaydi)_
 - Har bir action **Zod** bilan validatsiya qilinadi.
 - **Duplicate event protection**: `actionId` (UUID), server `processedActionIds`
   set'ida tekshiradi.
-- **Server-side timers**: turn timeout (default 30s).
+- **Server-side timers**: turn timeout (default 30s). Har action'da timer
+  **reset** bo'ladi (item ishlatish, shoot, h.k.).
 - **Reconnection**: `playerId` + `sessionToken` orqali. `reconnectTimeoutMs`
   (default 60s).
 
@@ -233,7 +241,7 @@ _(Server allaqachon shu qoidalarga muvofiq to'liq ishlaydi)_
 
 ```
 
-create_room → lobby → starting → playing → round_end → playing → … → game_end
+create_room → lobby → starting → playing → round_end → playing → ... → game_end
 
 ```
 
@@ -250,15 +258,49 @@ interface RoomConfig {
   maxPlayers: 2 | 3 | 4;
   pin: string; // 6 xonali
   startingHp: number | "random";
-  shellsPerRound: number; // 4..10
-  liveRatio: number; // 0..1
-  itemsPerRound: number | "random";
+  shellsPerRound: number | "random";
+  liveRatio: number | "random";
+  itemsPerRound: number | "random" | readonly [number, number, number];
+  maxItemsPerPlayer: number;
   turnOrder: "clockwise" | "counter-clockwise";
   turnTimeoutMs: number;
+  firstPlayerId: PlayerId | null;
 }
 ```
 
-### 7.4. Socket.IO event kontraktlari (qisqa)
+### 7.4. GameConfig (global defaults)
+
+```typescript
+export interface GameConfig {
+  minPlayers: 2;
+  maxPlayers: 4;
+  startingHp: number;
+  roundHpProgression: readonly [number, number, number];
+  shellsPerRound: number;
+  liveRatio: number;
+  itemsPerRound: number;
+  turnTimeoutMs: number;
+  reconnectTimeoutMs: number;
+}
+
+export const DEFAULT_GAME_CONFIG: GameConfig = {
+  minPlayers: 2,
+  maxPlayers: 4,
+  startingHp: 3,
+  roundHpProgression: [3, 4, 5] as const,
+  shellsPerRound: 10,
+  liveRatio: 0.5,
+  itemsPerRound: 3,
+  turnTimeoutMs: 30_000,
+  reconnectTimeoutMs: 60_000,
+} as const;
+```
+
+**Muhim:** `DEFAULT_ROOM_CONFIG` (server) `DEFAULT_ROOM_CONFIG_VALUES`dan
+hosil qilinadi (types/src/room.ts), u esa `DEFAULT_GAME_CONFIG`dan
+hosil qilinadi. **Single source of truth — hardcoded qiymatlar yo'q.**
+
+### 7.5. Socket.IO event kontraktlari
 
 **Client → Server:**
 
@@ -281,7 +323,7 @@ interface RoomConfig {
 - `game:state_sync` — reconnect paytida
 - `error` — `{ code, message }`
 
-### 7.5. TurnAction (discriminated union)
+### 7.6. TurnAction (discriminated union)
 
 ```typescript
 type TurnAction =
@@ -296,6 +338,25 @@ type TurnAction =
     };
 ```
 
+### 7.7. PublicEvent turlari (server → client broadcast)
+
+- `shot` — `{ actorPlayerId, targetPlayerId, isSelfShot, shellType, damage, turnKept }`
+- `hp_changed` — `{ playerId, hp, delta }`
+- `player_eliminated` — `{ playerId }`
+- `turn_changed` — `{ currentPlayerId }`
+- `turn_timeout` — `{ playerId }`
+- `player_turn_skipped` — `{ playerIds: PlayerId[] }` yoki `{ playerId }`
+- `item_used` — `{ playerId, itemType }`
+- `shell_ejected` — `{ byPlayerId }`
+- `shell_revealed` — `{ shellType }` (secret, targetPlayerId bilan)
+- `shell_position_revealed` — `{ position, shellType }` (secret)
+- `shell_inverted` — `{ byPlayerId }`
+- `saw_activated` — `{ playerId }`
+- `direction_changed` — `{ newDirection }`
+- `item_stolen` — `{ playerId, fromPlayerId, itemType }`
+- `shells_reloaded` — `{ shellsCount, liveCount, blankCount }`
+- `round_started` — `{ roundNumber, hp, shellsCount }`
+
 ---
 
 ## 8. 3D rendering va camera
@@ -309,11 +370,10 @@ Bu loyihaning **eng muhim texnik prinsipi**:
 > `useFrame`, `useRef`, keyframe sampling. Godot'ning GLB klip'lari
 > deyarli ishlatilmaydi.
 
-**Sabab** (tajriba bilan tasdiqlangan):
+**Sabab (tajriba bilan tasdiqlangan):**
 
 - `table.glb` va boshqa ba'zi GLB klip'lari — **bo'sh stub'lar**
-  (duration 0.00s, 1 key). Mixamo skeleton'ga ishora qiladigan bo'sh
-  track'lar.
+  (duration 0.00s, 1 key).
 - `KHR_animation_pointer` extension (shotgun barrel grow/remove/RESET) —
   Three.js qo'llab-quvvatlamaydi.
 - `KHR_node_visibility` — qo'llab-quvvatlamaydi.
@@ -348,6 +408,12 @@ children o'sha frame'da yangi vaqtni ko'rsin.
 - Camera system gameplay logic'dan mustaqil.
 - `CAMERA_TARGET = [0, 0.3, 0]`.
 - `SEATS[seat].camera` — har seat uchun POV.
+- `CameraController` — `pov`, `tableCenter`, `shellMachine`, `inventory`,
+  `focusPlayer` view'lari, 600ms transition.
+- Free-look (focusPlayer mode'da) — right-click drag, **faqat yaw** (X-o'q),
+  360°, release → POV'ga qaytish.
+- `SEAT_POSITION_ANGLE` va `SEAT_LOOK_YAW_ADJUST` — alohida constantlar
+  (position va look bir-biridan mustaqil).
 
 ### 8.4. Adaptive graphics
 
@@ -363,22 +429,22 @@ children o'sha frame'da yangi vaqtni ko'rsin.
 **HOZIRCHA INTEGRATSIYA QILINMAGAN.** 105 ta `.ogg`/`.wav` fayl
 `apps/web/public/audio/`da tayyor (SFX + `music/` subfolder).
 
-Kelajakda: `AudioManager`, `MusicController`, `AmbientController`,
+`lib/audio.ts` — minimal `playSound` / `preloadAudio` (HTMLAudioElement pool).
+`GamePage`da ishlatiladi: gunshot (live/blank), HP down, winner.
+
+Kelajakda: to'liq `AudioManager`, `MusicController`, `AmbientController`,
 `SoundEffectController`, `SpatialAudioController`, `VolumeController`.
 Audio gameplay'dan mustaqil.
-
-**Hozircha audio ustida ishlamang** — keyingi bosqich.
 
 ---
 
 ## 10. Asset management
 
-Barcha assetlar `apps/web/public/` da. Godot `.import` fayllari
-**O'CHIRILGAN**.
+Barcha assetlar `apps/web/public/` da. Godot `.import` fayllari **O'CHIRILGAN**.
 
 ### 10.1. `models/`
 
-**`models/shell_machine/`** — 12 ta fayl (yangi, hozirgi FAOL VAZIFA):
+**`models/shell_machine/`** — 12 ta fayl (FAOL VAZIFA):
 
 ```
 shell_machine_lids.glb      section_one.glb         section_two.glb
@@ -395,7 +461,6 @@ tabletop_wood.glb          tabletop_main.glb          health_counter.glb
 own_health_clounter.glb    turn_order.glb             winner_light.glb
 tabletop_rotator_ring.glb  central_rotate_sequence.glb
 tabletop_item_remover_lid.glb
-shell_machine.glb           (eski — olib tashlangan, endi 12 ta fayl)
 ```
 
 **`models/characters/`**:
@@ -413,13 +478,22 @@ hands_briefcase.glb
 ```
 main.glb   base.glb   with_hands.glb
 single_shell.glb   shells_batch.glb
+tabletop_shotgun.glb
 ```
 
-**`models/items/`**:
+**`models/items/`** — 9 ta item, sub-partlarga ajratilgan:
 
 ```
-beer.glb   cigarettes.glb   handsaw.glb   burner_phone.glb
-inverter.glb   jammer.glb   briefcase.glb
+adrenaline/  (adrenaline_body, adrenaline_cap)
+beer/        (beer_body, beer_cap, beer_tab)
+burner_phone/ (phone_body, phone_screen)
+cigarette/   (cigarette_body, cigarette_cap, cigarette, lighter)
+glass/       (glass_intact, broken_glass)
+handsaw/     (handsaw_blade, handsaw_handle)
+inverter/    (inverter_body, inverter_rotator)
+jammer/      (jammer_body, button_confirm, button_forward, button_left, button_right)
+remote/      (remote_body, remote_blinker)
+briefcase.glb, briefcase_lid.glb
 ```
 
 **`models/environment/`**:
@@ -447,18 +521,16 @@ health_counter_corruption.png    (HP corruption effekti)
 ```
 shotgun.glb (9 clips: RESET, barrel grow, barrel remove, RESET2, lock,
              unlock, RESET3, lock2, unlock2)
-hands.glb, hands_on_table.glb, table.glb, winner_lightshow.glb (4 klip
-  har biri — default/default2/default3/default4)
+hands.glb, hands_on_table.glb, table.glb, winner_lightshow.glb
 adrenaline.glb (4 klip: track_R_*)
 ```
 
-**Muhim:** `table.glb`dagi 4 klip — **bo'sh** (duration 0.00s, 1 key).
-`shotgun.glb`dagi barrel grow/remove/RESET — `KHR_animation_pointer`
-(Three.js ko'rmaydi). `hands.glb`, `hands_on_table.glb`, `winner_lightshow.glb`
-— tekshirilmagan, ehtimol bo'sh.
+**Muhim:** `table.glb`dagi 4 klip — **bo'sh**. `shotgun.glb`dagi
+barrel grow/remove/RESET — `KHR_animation_pointer` (Three.js ko'rmaydi).
+`hands.glb`, `hands_on_table.glb`, `winner_lightshow.glb` — tekshirilmagan,
+ehtimol bo'sh.
 
-**Qoida:** klip ishlatishdan oldin `gltf-transform inspect` bilan
-tekshiring:
+**Qoida:** klip ishlatishdan oldin `gltf-transform inspect` bilan tekshiring:
 
 ```bash
 gltf-transform inspect apps/web/public/anim/table.glb --format md | grep -A10 ANIMATIONS
@@ -468,12 +540,11 @@ Duration 0 yoki keyframes 1 bo'lsa — **procedural** qiling.
 
 ### 10.4. Audio
 
-`audio/` — 105 ta `.ogg`/`.wav` (SFX + `music/`). **Hozircha ishlatilmaydi.**
+`audio/` — 105 ta `.ogg`/`.wav` (SFX + `music/`).
 
 ### 10.5. UI
 
-`ui/` — 23 ta `.png` (HUD, screens). **Hozircha ishlatilmaydi** (Lobby/Game
-HUD — Tailwind).
+`ui/` — 23 ta `.png` (HUD, screens).
 
 ### 10.6. Fonts
 
@@ -510,6 +581,9 @@ Model path'lari: `lib/three/models.ts` (`MODELS`),
 - Keraksiz abstraction yo'q.
 - Takroriy kod kamaytiriladi.
 - Dependency'lar asossiz ko'paytirilmaydi.
+- **`crypto.randomUUID()`** — HTTP (non-secure context)da ishlamaydi.
+  `lib/uuid.ts`dagi `uuid()` fallback ishlatilsin (crypto.randomUUID →
+  Math.random fallback).
 
 ---
 
@@ -550,14 +624,15 @@ ortiqcha GPU allocation taqiqlanadi.
 - **Godot `rotation` (YXZ) → Three.js `rotation` (XYZ)** — Euler qiymatlarini
   to'g'ridan-to'g'ri ko'chirmang. Nisbiy rotatsiyani hisoblang yoki
   quaternion ishlat.
-- **`Model.tsx`** klonlash fix'i — majburiy, usiz bir xil modelni bir necha
-  marta ko'rsatib bo'lmaydi.
+- **`Model.tsx`** klonlash fix'i — majburiy.
 - **`@buckshot/types` / `schemas` / `game-core` / `networking` / `apps/server`**
   — o'zgartirmang (to'liq ishlaydi, testlangan).
 - **`Model.tsx`, `ModelAnimated.tsx`, `Table.tsx`, `TableLights.tsx`,
   `HealthCounter.tsx`, `ChargeRow.tsx`, `PlayerMonitor.tsx`,
   `TabletopShotgun.tsx`** — ishlayotgan komponentlar, sababsiz
   o'zgartirmang.
+- **`GameSceneContent` / `ItemModel` / `ItemOnTable` / `ShotgunPickup` /
+  `GameInteraction`** — 3D interaction layer, hozirgi FAOL rivoj.
 
 **Asosiy qoida:** sifat, barqarorlik, performance va maintainability
 tezlikdan ustun.
@@ -575,7 +650,7 @@ tezlikdan ustun.
 ### Phase 1 — Game engine ✅ TUGAGAN
 
 - [x] `@buckshot/game-core` — applyTurnAction, createGameState,
-      startNextRound, RNG (mulberry32), shell loading, 11 item effektlari,
+      startNextRound, RNG (mulberry32), shell loading, 9 item effektlari,
       turn management, round transitions. **35 test o'tdi.**
 
 ### Phase 2 — Server ✅ TUGAGAN
@@ -590,7 +665,7 @@ tezlikdan ustun.
 - [x] `apps/web` 3D infra: lib/three/, hooks/, stores/, components/three/
 - [x] `LobbyPage.tsx` — create / join / ready / host start
 - [x] `GamePage.tsx` — 3D scene + HUD + socket listeners + actions
-- [x] `DevPreviewPage.tsx` — 4 tab (model / anim / clips / scene)
+- [x] `DevPreviewPage.tsx` — 5 tab (model / anim / clips / scene / items)
 - [x] `StageContainer.tsx` — 16:9 letterbox + fullscreen + landscape lock
 - [x] `stores/` — session, game, room, animation-queue
 - [x] `hooks/` — use-device, use-quality, use-preload-models,
@@ -607,49 +682,60 @@ tezlikdan ustun.
 - [x] `GameSceneContent.tsx` — `povSeat` + `players: ScenePlayer[]`
 - [x] `Table` split — tableWood, tableGreenMaterial, tableItemRemoverLid,
       rotator ring (procedural), central_rotate_sequence
-- [x] `TableLights` — yagona `winnerLight` modeli, 3 rejim (turn spin / pause /
-      win blink)
-- [x] `HealthCounter` + `ChargeRow` — charge-based HP (TEXTURES.charge PNG),
-      remove fade 300ms, add 3× ping 900ms
+- [x] `TableLights` — yagona `winnerLight` modeli, 3 rejim
+- [x] `HealthCounter` + `ChargeRow` — charge-based HP
 - [x] `PlayerMonitor` — `own_health_clounter` modeli + kichik ChargeRow
-- [x] `TabletopShotgun` — `lock: boolean` → `useLockAnim` (rotation.z 0 ↔ -π/2,
-      400ms, easeOutCubic)
+- [x] `TabletopShotgun` — `lock: boolean` → `useLockAnim`
 - [x] Characters — floating heads (welding_mask / gambler / respirator / gas_mask)
 - [x] `layout.ts` — `SEATS`, `CENTRAL_ROTATION`, `HEALTH_COUNTER_*`,
-      `MONITOR_*`, `healthCounterTransform`, `monitorCounterTransform`
+      `MONITOR_*`, `healthCounterTransform`, `monitorCounterTransform`,
+      `briefcaseTransformForSeat`
+- [x] `ItemModel.tsx` — universal dispatch (9 item component: BeerItem,
+      CigaretteItem, BurnerPhoneItem, HandsawItem, InverterItem, JammerItem,
+      RemoteItem, AdrenalineItem, GlassItem)
+- [x] `ItemOnTable.tsx` — hover + click (3D interaction)
+- [x] `ShotgunPickup.tsx` — on-table → picked-up → aim → self/opponent
+- [x] `GameInteraction.tsx` — itemlar, shotgun, target arealar, "YOU" label
+- [x] `inventory.ts` — 4×2 slot koordinatalari (8 slot × 4 seat),
+      `inventorySlotWorld`, `targetAreaWorld`, `selfLabelWorld`
 
-**Davom etayotgan:**
+**Davom etayotgan / muammoli:**
 
 - [ ] **`ShellMachine`** — 7 fayl (`ShellMachine.tsx`, `ShellLids.tsx`,
       `ShellSectionOne.tsx`, `ShellSectionTwo.tsx`, `ShellChain.tsx`,
-      `tracks.ts`, `context.ts`). Godot `move up` 1.8s animatsiyasi —
-      keyframe'lar `tracks.ts`da. **FAOL MUAMMO:** `ShellChain` — 10 vagon
-      nested, `shotgunShell` `rotation=[π/2,0,0]`, closed→open flip noto'g'ri
-      (uqlar pastdan chiqmaydi / bir yo'la rotate bo'ladi). Godot Euler YXZ
+      `tracks.ts`, `context.ts`). Godot `move up` 1.8s animatsiyasi.
+      **FAOL MUAMMO:** `ShellChain` — 10 vagon nested, `shotgunShell`
+      `rotation=[π/2,0,0]`, closed→open flip noto'g'ri. Godot Euler YXZ
       ≠ Three.js XYZ.
-
-**Keyingi (Phase 4 davomi):**
-
-- [ ] `ShellMachine` — `open` prop, `useFrame` priority -1,
-      `ShellTimeContext` (t: 0..1.8s). Muammoni tuzatgach, close animatsiya
-      avtomatik (t: 1.8→0).
-- [ ] `ShellDock` (Godot tree'da `animator_loading dock fore/rear stock`)
-- [ ] `ItemMagnet` — item spawn
+- [ ] **`GameInteraction` / 3D input** — `GamePage`ga integratsiya qilinmagan.
+      `DevPreviewPage`da sinovdan o'tkazilmoqda.
+- [ ] **Buttons** — hozircha `GamePage`da saqlanadi. 3D interaction
+      ishlagach olib tashlanadi.
+- [ ] **Mouse/swipe** — PC: hover+click; mobile: tap+swipe. Hozircha
+      `GameInteraction` raycast bilan ishlaydi (PC). Mobile swipe yo'q.
+- [ ] **Item usage 3D** — item ishlatilganda 3D animatsiya (server
+      `item_used` event → client animatsiya). Hozircha `ItemModel` faqat
+      preview.
 - [ ] `Shotgun` (asosiy, table ustidagi emas) — shot animatsiyasi
-- [ ] `Briefcase` — `briefcase_machine.glb` (item spawn bilan bog'liq)
-- [ ] Audio subsystem (Phase 5)
+- [ ] `Briefcase` — open/close (tayyor), item spawn bog'lanishi kerak
+- [ ] `ShellDock` (Godot tree: `animator_loading dock fore/rear stock`)
+- [ ] `ItemMagnet` — item spawn
+- [ ] Audio subsystem to'liq (Phase 5)
 - [ ] Post-processing (bloom, vignette — high preset)
 
 ### Phase 5 — Polish ⏳ KEYIN
 
-- [ ] Audio (105 fayl, `AudioManager` va h.k.)
+- [ ] Audio to'liq (105 fayl)
 - [ ] Death visual, winner lightshow (to'liq)
 - [ ] Spectator mode (o'lgan o'yinchi — grey + glitch filter)
 - [ ] Round transition animatsiyasi
-- [ ] Mobile touch controls
+- [ ] Mobile touch controls (swipe)
 - [ ] KTX2 / Draco / LOD
 - [ ] Rematch, Kick, Forfeit
 - [ ] LAN test (2–4 o'yinchi)
+- [ ] Production deploy (Vercel + server)
+- [ ] Service Worker (persistent model cache) — `sw.js` tayyor, Caddy
+      orqali HTTPS kerak
 
 ---
 
@@ -659,7 +745,17 @@ tezlikdan ustun.
 
 3–4 o'yinchi, real-time, full game loop (`round_1 → round_2 → round_3 →
 game_end`), turn timers, session resume, duplicate action protection,
-barcha 11 item. **In-memory storage.**
+9 item (multiplayer). **In-memory storage.**
+
+**Server-side fix'lar (so'nggi):**
+
+- Shell tugagach — **reload** (round davom etadi, HP 0 bo'lmaguncha).
+- `round_end` faqat 1 alive qolganda (`game_end`). Shell tugashi round
+  tugatmaydi.
+- `beer` — `advanceTurn: true` (navbat o'tadi). Boshqa itemlar — `false`.
+- `advanceTurnWithSkips` — shoot va use_item ikkalasida chaqiriladi.
+- `shells_reloaded` event — yangi shellar yuklanganda broadcast.
+- Turn timeout — har action'da reset.
 
 ### 15.2. Frontend `apps/web/src/` — komponentlar
 
@@ -667,63 +763,54 @@ barcha 11 item. **In-memory storage.**
 
 - `LobbyPage.tsx` — create/join/ready/host start
 - `GamePage.tsx` — 3D scene + HUD + socket listeners + turn-gated actions
-- `DevPreviewPage.tsx` — 4 tab, `previewPlayerCount` 2/3/4
+  (buttons hozircha bor; 3D interaction `GameInteraction` hali
+  integratsiya qilinmagan)
+- `DevPreviewPage.tsx` — 5 tab, `previewPlayerCount` 2/3/4
 
 **Components (three):**
 
-- `Model.tsx` — `useGLTF` + `scene.clone(true)` (klonlash MAJBURIY)
-- `ModelAnimated.tsx` — `SkeletonUtils.clone` + `useAnimations(anim, cloned)`
+- `Model.tsx` — `useGLTF` + `scene.clone(true)`
+- `ModelAnimated.tsx` — `SkeletonUtils.clone` + `useAnimations`
 - `GameSceneContent.tsx`:
-  - `povSeat?: SeatId` — POV o'yinchi boshini yashiradi
-  - `players: readonly ScenePlayer[]` (`seat, hp, maxHp, isCurrent`)
-  - characters (heads), `<Table speed={800} step={-2} />`,
-    `<TableLights turn hasWin />`, `SEAT_ORDER.map` → `HealthCounter`,
-    `PlayerMonitor`, `ShellMachine`
-  - Doimiy 4 `HealthCounter` + 4 `PlayerMonitor` (bo'sh seat'lar `active`
-    bilan boshqariladi)
+  - `povSeat?: SeatId`, `players: readonly ScenePlayer[]`
+  - characters, `<Table speed={800} step={-2} />`, `<TableLights turn hasWin />`,
+    `HealthCounter`, `PlayerMonitor`, `ShellMachine`
+  - `currentSeat`, `isBriefcaseOpen`, `isShellMachineOpen`, `isShotgunLocked`,
+    `turnDirection`, `hasWin`, `shellTypes` prop'lari
 - `Table.tsx` — tableWood, tableGreenMaterial, tableItemRemoverLid,
-  rotator group (tableRotatorRing + centralRotateSequence), procedural rotate
-  (`step` prop, `BASE_Y = 3π/4`)
-- `TableLights.tsx` — yagona `winnerLight` modeli, 3 rejim state machine:
-  - turn spin (`IDLE_SPIN_SPEED = 0.5`), direction o'zgarganda
-    `DIRECTION_PAUSE_MS = 900` pauza
-  - hasWin → spin to'xtaydi, opacity hard blink (`WIN_BLINK_SPEED = 4`,
-    `MIN = 0.15`, `MAX = 1`); materiallar mount'da `collectMaterials` +
-    `clone()` + `transparent = true`
-- `HealthCounter.tsx` + `ChargeRow.tsx`:
-  - `health_counter.glb` (bo'sh ramka) + `TEXTURES.charge` PNG plane
-  - `maxHp` ta charge gorizontal qatorda
-  - HP kamayganda oxirgi charge 300ms fade (`EMPTY_OPACITY = 0.1`)
-  - HP oshganda 3× ping (900ms, scale + fade in, `Math.abs(Math.sin)`)
-- `PlayerMonitor.tsx`:
-  - `MODELS.ownHealthCounter`
-  - `monitorCounterTransform(seat)`
-  - `ChargeRow` kichikroq: `0.32 × 0.58`, gap `0.36`
-- `TabletopShotgun.tsx` — `lock: boolean` → `useLockAnim(ref, lock)` (custom
-  hook, `rotation.z` 0 ↔ `-π/2`, 400ms, easeOutCubic, `BASE_Y = 3π/4`)
-- `Shotgun.tsx` — procedural pose (idle/aim-self/aim-opponent/recoil)
+  rotator group, procedural rotate (`step` prop, `BASE_Y = 3π/4`)
+- `TableLights.tsx` — yagona `winnerLight` modeli, 3 rejim
+- `HealthCounter.tsx` + `ChargeRow.tsx` — charge-based HP
+- `PlayerMonitor.tsx` — `own_health_clounter` + kichik ChargeRow
+- `TabletopShotgun.tsx` — `lock` animatsiya
+- `Shotgun.tsx` — procedural pose
 - `MuzzleFlash.tsx` — procedural flash
 - `MeasureModel.tsx` — Box3 bounds
-- `StageContainer.tsx` — 16:9 letterbox + fullscreen + landscape lock
+- `StageContainer.tsx` — 16:9 letterbox
+- `CharacterHead.tsx` — floating head per seat
+- `ItemModel.tsx` — universal dispatch (9 item component)
+- `ItemOnTable.tsx` — hover + click
+- `ShotgunPickup.tsx` — pickup/aim animatsiya
+- `GameInteraction.tsx` — 3D interaction layer
+
+**Components (items/):**
+
+- `AdrenalineItem.tsx`, `BeerItem.tsx`, `BurnerPhoneItem.tsx`,
+  `CigaretteItem.tsx`, `GlassItem.tsx`, `HandsawItem.tsx`,
+  `InverterItem.tsx`, `JammerItem.tsx`, `RemoteItem.tsx`
+- `Briefcase.tsx` — open/close (pivot fixed in Blender)
 
 **Components (`shell-machine/`):**
 
 ```
-ShellMachine.tsx      — root (group pos=[0,0.85,0.065] rot=[0,π,0]),
-                        ShellTimeContext provider, useFrame(priority=-1)
-ShellLids.tsx         — table hole lids rotate 0–0.3s (rotation.z: 0→π/2)
+ShellMachine.tsx      — root, ShellTimeContext provider, useFrame(priority=-1)
+ShellLids.tsx         — table hole lids rotate
 ShellSectionOne.tsx   — section_one + bridge + carrier_main + poles
 ShellSectionTwo.tsx   — section_two + horizontal_plate ×2 + bridge_support
-ShellChain.tsx        — nested 10 vagon (0=first, 1..8=middle, 9=last),
-                        shotgunShell child (rot=[π/2,0,0])
-tracks.ts             — Godot `move up` keyframe'lari + sampleNum()
+ShellChain.tsx        — nested 10 vagon + shotgunShell child
+tracks.ts             — Godot `move up` keyframe'lari
 context.ts            — ShellTimeContext / useShellTime()
 ```
-
-**FAOL MUAMMO** — `ShellChain`: closed→open flip noto'g'ri, uqlar pastdan
-chiqmaydi. Sabab: Godot Euler YXZ ≠ Three.js XYZ, nested hierarchy local
-pivotlar, `shotgunShell`ning `[π/2,0,0]` qo'shimcha rotatsiyasi. Batafsil
-— 14-bo'lim Phase 4 va quyidagi Codex prompti.
 
 **Stores:**
 
@@ -734,62 +821,73 @@ pivotlar, `shotgunShell`ning `[π/2,0,0]` qo'shimcha rotatsiyasi. Batafsil
 
 **Hooks:**
 
-- `use-device.ts` — memoized `detectDevice()`
-- `use-quality.ts` — `QUALITY_PRESETS[tier]`
-- `use-preload-models.ts` — `useGLTF.preload`
-- `use-damped-transform.ts` — damped pos+rot
-- `use-gltf-clip.ts` — `useAnimations` + clip
-- `use-animation-sequencer.ts` — frame loop for queue
-- `use-socket-setup.ts` — App-level: connect, session resume, server events → stores
+- `use-device.ts`, `use-quality.ts`, `use-preload-models.ts`,
+  `use-damped-transform.ts`, `use-gltf-clip.ts`, `use-animation-sequencer.ts`,
+  `use-socket-setup.ts`
 
 **lib/three/:**
 
-- `device.ts` — `detectDevice() → DeviceInfo { tier, isMobile, isTouch, cores }`
-- `quality.ts` — `QUALITY_PRESETS (low/medium/high)`
-- `models.ts` — `MODELS` const (12 shell machine + tabletop + characters + …)
-- `textures.ts` — `TEXTURES` const (`charge`, `displayRounds`, …)
-- `measure.ts` — `measureObject(scene) → ModelBounds`
-- `layout.ts`:
-  - `SCENE_SCALE = 0.1`, `TABLE_RADIUS = 1.13`, `TABLE_TOP_Y = 0.054`
-  - `SEATS[N/E/S/W]` — `position`, `camera`, `rotationY`
-    (N=π/2, E=-π, S=π/2, W=0)
-  - `SEAT_ORDER`, `SEATS_FOR_COUNT`, `activeSeats`, `seatForPlayerIndex`
-  - `SHOTGUN_AIM`
-  - `CENTRAL_ROTATION` (health counter uchun): N=π, E=-π/2, S=0, W=π/2
-  - `HEALTH_COUNTER_CENTER` (original `-3.14`, `-Math.PI` xato edi),
-    `HEALTH_COUNTER_CHARGER`, `HEALTH_COUNTER_WORLD`
-  - `MONITOR_CENTER`, `MONITOR_WORLD`, `MONITOR_ROTATION` (N=-π/2, E=π, S=π/2, W=0)
-  - `healthCounterTransform(seat)`, `monitorCounterTransform(seat)` —
-    `placeAt()` orqali (natural center rotate + desired world ÷ SCENE_SCALE)
-  - `BRIEFCASE_PLACEMENT`
-- `animations/types.ts` — `Vec3`, `Pose`, `AnimationStep`
-- `animations/easing.ts` — `damp()`
-- `animations/poses.ts` — `SHOTGUN_POSES`
-- `animations/sequences.ts` — `SHOOT_SELF_SEQUENCE`, `SHOOT_OPPONENT_SEQUENCE`
-- `animations/mapping.ts` — `mapEventsToSteps(PublicEvent[]) → AnimationStep[]`
-- `animations/clips.ts` — `CLIPS` manifest
+- `device.ts`, `quality.ts`, `models.ts`, `textures.ts`, `measure.ts`
+- `layout.ts` — `SEATS`, `SEAT_ORDER`, `SEATS_FOR_COUNT`, `activeSeats`,
+  `seatForPlayerIndex`, `SHOTGUN_AIM`, `CENTRAL_ROTATION`,
+  `HEALTH_COUNTER_CENTER`, `HEALTH_COUNTER_CHARGER`, `HEALTH_COUNTER_WORLD`,
+  `MONITOR_CENTER`, `MONITOR_WORLD`, `MONITOR_ROTATION`,
+  `healthCounterTransform`, `monitorCounterTransform`,
+  `BRIEFCASE_PLACEMENT`, `briefcaseTransformForSeat`
+- `inventory.ts` — `inventorySlotWorld`, `inventorySlotsForSeat`,
+  `targetAreaWorld`, `selfLabelWorld`, `INVENTORY_ITEM_SCALE`
+- `cameras.ts` — `CAMERA_POV`, `CAMERA_TABLE_CENTER`, `CAMERA_SHELL_MACHINE`,
+  `CAMERA_INVENTORY`, `cameraFocusPlayer`, `cameraStateFor`,
+  `SEAT_POSITION_ANGLE`, `SEAT_LOOK_YAW_ADJUST`
+- `animations/` — `types.ts`, `easing.ts`, `poses.ts`, `sequences.ts`,
+  `mapping.ts`, `clips.ts`, `timeline.ts`
+- `lib/audio.ts` — `playSound`, `preloadAudio`
+- `lib/uuid.ts` — `uuid()` fallback
 
-### 15.3. Kontseptual komponentlar (hali qilinmagan)
+### 15.3. Hozirgi FAOL VAZIFALAR (tartib bo'yicha)
 
-`ShellMachine`dan keyin rejalashtirilgan:
+1. **`ShellMachine` / `ShellChain`** — closed→open flip noto'g'ri,
+   uqlar pastdan chiqmaydi. Godot Euler YXZ ≠ Three.js XYZ, nested
+   hierarchy local pivotlar, `shotgunShell`ning `[π/2,0,0]` qo'shimcha
+   rotatsiyasi. `gltf-transform inspect` bilan GLB tekshirishga ruxsat
+   (faqat inspection).
 
-- `ShellDock` (Godot tree: `animator_loading dock fore stock / rear stock`)
-- `ItemMagnet` — item spawn (`item spawn global parent`)
-- `Briefcase` — `briefcase_machine.glb`
-- `Shotgun` (table ustidagi, asosiy) — aim, shot, recoil
-- `SpectatorMode` — grey + glitch filter
+2. **3D interaction / buttons** — `GameInteraction` `GamePage`ga
+   integratsiya qilinishi, keyin buttons olib tashlanishi. PC: mouse
+   hover+click; mobile: tap+swipe. Aim jarayonida item ishlatib
+   bo'lmaydi. "YOU" label pastda oq harflarda (shoot self uchun).
 
-### 15.4. Hozirgi FAOL VAZIFA
+3. **Item usage 3D** — server `item_used` event → client 3D animatsiya
+   (POV va uchinchi shaxs uchun). `ItemModel` allaqachon bor, lekin
+   `GamePage`da ishlatilmaydi.
 
-**`ShellMachine` — `ShellChain` rotatsiyasini tuzatish.**
+4. **Audio** — shooting sound'lari (live/blank), HP, winner. Minimal
+   `lib/audio.ts` bor. To'liq AudioManager keyinroq.
 
-- 10 ta vagon nested (`segment0` → `segment1` → … → `segment8`).
-  Aslida: 0=first (`sequence_first.glb`), 1..8=middle
-  (`sequence_middle.glb`), 9=last (`sequence_last.glb`).
-- Har vagon `shotgunShell` `rotation=[π/2,0,0]` bilan tik → yotiq (rail).
-- Godot `move up` 1.8s — keyframe'lar `tracks.ts`da.
-- Muammo: closed→open flip noto'g'ri (pastdan chiqmaydi, bir yo'la rotate).
-- Sabab izlanmoqda: Godot Euler **YXZ** ≠ Three.js **XYZ**; nested hierarchy
-  local pivotlar; `shotgunShell`ning qo'shimcha rotatsiyasi.
-- `gltf-transform inspect` bilan GLB tekshirishga ruxsat (faqat inspection,
-  fayllarni o'zgartirmaslik).
+5. **Cleanup** — round transition, winner money (briefcase), item clear.
+
+### 15.4. Muhim texnik qarorlar (tarix)
+
+- **`crypto.randomUUID()`** — HTTP'da ishlamaydi. `lib/uuid.ts` fallback.
+- **`GamePage` buttons** — hozircha saqlanadi (shooting ishlaydi).
+  3D interaction ishlagach olib tashlanadi.
+- **`ShellMachine` reload** — shell tugaganda yangi shellar yuklanadi,
+  round davom etadi (HP 0 bo'lmaguncha).
+- **`beer`** — `advanceTurn: true` (navbat o'tadi).
+- **`item-effects.ts`** — `applyBeer` `advanceTurn: true`; boshqa
+  itemlar `false`.
+- **`ItemType`** — 9 ta multiplayer item (handcuffs, expired_medicine
+  olib tashlangan).
+- **`GameConfig`** — `startingHp: 3`, `roundHpProgression: [3, 4, 5]`,
+  `shellsPerRound: 10`, `liveRatio: 0.5`, `itemsPerRound: 3`.
+- **`RoomConfig`** — `shellsPerRound: number | "random"`,
+  `liveRatio: number | "random"`, `itemsPerRound: number | "random" | tuple`.
+- **`DEFAULT_ROOM_CONFIG_VALUES`** — `DEFAULT_GAME_CONFIG`dan hosil
+  (`types/src/room.ts`). Hardcoded qiymatlar yo'q.
+- **`Model.tsx`** — `scene.clone(true)` majburiy.
+- **`CameraController`** — `SEAT_POSITION_ANGLE` + `SEAT_LOOK_YAW_ADJUST`
+  alohida.
+- **`POV`** — `GODOT_PITCH_DEG = -38`, `CAM_HEIGHT = 0.856`,
+  `CAM_DIST = 1.419`.
+- **`briefcase`** — Blender'da pivot tuzatilgan (lid hinge origin'da),
+  `Briefcase.tsx` faqat `rotation.z` (position o'zgarmaydi).

@@ -7,7 +7,6 @@ import type {
   PublicEvent,
   SecretEvent,
 } from "@buckshot/types";
-import { nextInt } from "./rng";
 import { countAlive } from "./turn";
 
 export interface ItemEffectContext {
@@ -47,12 +46,8 @@ const unchanged = (
 });
 
 function finishShellUse(ctx: ItemEffectContext): GameState["phase"] {
-  const remaining = ctx.state.round.currentShellIndex + 1;
-  return countAlive(ctx.players) <= 1
-    ? "game_end"
-    : remaining >= ctx.state.round.shells.length
-      ? "round_end"
-      : "playing";
+  // Round ends ONLY when 1 or 0 alive. Shell exhaustion does not end round.
+  return countAlive(ctx.players) <= 1 ? "game_end" : "playing";
 }
 
 function applyBeer(ctx: ItemEffectContext): ItemEffectResult {
@@ -81,7 +76,7 @@ function applyBeer(ctx: ItemEffectContext): ItemEffectResult {
       publicItemUsed(ctx),
     ],
     secretEvents: [],
-    advanceTurn: true,
+    advanceTurn: false,
   };
 }
 
@@ -215,55 +210,6 @@ function applyBurnerPhone(ctx: ItemEffectContext): ItemEffectResult {
   return unchanged(ctx, [publicItemUsed(ctx)], secretEvents);
 }
 
-function applyExpiredMedicine(ctx: ItemEffectContext): ItemEffectResult {
-  const roll = nextInt(ctx.state.rngState, 1, 100);
-  const good = roll.value <= 50;
-  const newPlayers = ctx.players.map((player) =>
-    player.id === ctx.actorPlayerId
-      ? {
-          ...player,
-          hp: Math.max(0, Math.min(player.maxHp, player.hp + (good ? 2 : -1))),
-        }
-      : player,
-  );
-  const actor = newPlayers.find((player) => player.id === ctx.actorPlayerId);
-  if (!actor) return unchanged(ctx);
-  const oldHp =
-    ctx.players.find((player) => player.id === ctx.actorPlayerId)?.hp ??
-    actor.hp;
-  const aliveCount = countAlive(newPlayers);
-  const actorDied = actor.hp <= 0;
-  const phase: GameState["phase"] =
-    aliveCount <= 1 ? "game_end" : ctx.state.phase;
-  const events: PublicEvent[] = [
-    publicItemUsed(ctx),
-    {
-      type: "hp_changed",
-      data: { playerId: actor.id, hp: actor.hp, delta: actor.hp - oldHp },
-    },
-  ];
-  if (actorDied) {
-    events.push({ type: "player_eliminated", data: { playerId: actor.id } });
-  }
-  const shouldAdvanceTurn = actorDied && aliveCount >= 2;
-  return {
-    ...unchanged(ctx, events),
-    newPlayers,
-    newState: {
-      ...ctx.state,
-      phase,
-      rngState: roll.state,
-      lastAction: {
-        playerId: ctx.actorPlayerId,
-        actionType: "use_item",
-        result: good ? "heal" : "hit",
-        timestamp: ctx.now,
-      },
-    },
-    advanceTurn: shouldAdvanceTurn,
-  };
-}
-
 function applyRemote(ctx: ItemEffectContext): ItemEffectResult {
   if (countAlive(ctx.players) <= 2) return unchanged(ctx);
   const direction: 1 | -1 = ctx.state.turn.direction === 1 ? -1 : 1;
@@ -349,15 +295,12 @@ export function dispatchItem(ctx: ItemEffectContext): ItemEffectResult {
       return applyCigarettes(ctx);
     case "hand_saw":
       return applyHandSaw(ctx);
-    case "handcuffs":
     case "jammer":
       return applySkipItem(ctx);
     case "inverter":
       return applyInverter(ctx);
     case "burner_phone":
       return applyBurnerPhone(ctx);
-    case "expired_medicine":
-      return applyExpiredMedicine(ctx);
     case "adrenaline":
       return applyAdrenaline(ctx);
     case "remote":

@@ -7,15 +7,19 @@ import {
   SEAT_ORDER,
   CAMERA_TARGET,
   type SeatId,
-  briefcaseTransformForSeat,
 } from "@/lib/three/layout";
 import { Table } from "./Table";
 import { HealthCounter } from "./HealthCounter";
 import { PlayerMonitor } from "./PlayerMonitor";
 import { TableLights } from "./TableLights";
-import type { ShellType } from "@buckshot/types";
+import type { Item, ShellType } from "@buckshot/types";
 import { CharacterHead } from "./CharacterHead";
-import { Briefcase } from "./items/Briefcase";
+import { useState } from "react";
+import { ItemOnTable } from "./ItemOnTable";
+import {
+  inventorySlotRotation,
+  inventorySlotWorld,
+} from "@/lib/three/inventory";
 
 export interface ScenePlayer {
   seat: SeatId;
@@ -36,6 +40,10 @@ export interface GameSceneContentProps {
   isShotgunLocked?: boolean;
   isBriefcaseOpen?: boolean;
   currentSeat?: SeatId;
+  mySeat?: SeatId;
+  inventory?: readonly (Item | null)[];
+  inventories?: Record<SeatId, readonly (Item | null)[]>;
+  onItemClick?: (item: Item, slotIndex: number) => void;
 }
 
 const MVP_SHELL_TYPES: readonly ShellType[] = [
@@ -63,9 +71,19 @@ export function GameSceneContent({
   isShotgunLocked = false,
   isBriefcaseOpen = false,
   currentSeat,
+  mySeat,
+  inventory = [],
+  inventories,
+  onItemClick,
 }: GameSceneContentProps) {
   const activeSeatSet = new Set(players.map((p) => p.seat));
   const turnProp: "left" | "right" = turnDirection === "ccw" ? "left" : "right";
+  const [hoveredSlot, setHoveredSlot] = useState<{
+    seat: SeatId;
+    slotIndex: number;
+  } | null>(null);
+  const inventoriesBySeat: Partial<Record<SeatId, readonly (Item | null)[]>> =
+    inventories ?? (mySeat ? { [mySeat]: inventory } : {});
 
   return (
     <group>
@@ -131,7 +149,7 @@ export function GameSceneContent({
           );
         })}
 
-        {players.map((p) => {
+        {/*{players.map((p) => {
           if (p.hp === 0) return null;
           const briefcaseSeat: SeatId =
             currentSeat && activeSeatSet.has(currentSeat)
@@ -146,7 +164,7 @@ export function GameSceneContent({
               rotation={briefcaseT.rotation}
             />
           );
-        })}
+        })}*/}
 
         {SEAT_ORDER.map((seat) => {
           const player = players.find((p) => p.seat === seat);
@@ -162,6 +180,32 @@ export function GameSceneContent({
           );
         })}
       </group>
+
+      {SEAT_ORDER.map((seat) => {
+        const player = players.find((candidate) => candidate.seat === seat);
+        const seatInventory = inventoriesBySeat[seat];
+        if (!player || player.hp <= 0 || !seatInventory) return null;
+        return Array.from({ length: 8 }, (_, slotIndex) => {
+          const item = seatInventory[slotIndex] ?? null;
+          if (!item) return null;
+          return (
+            <ItemOnTable
+              key={`inv-${seat}-${slotIndex}`}
+              type={item.type}
+              position={inventorySlotWorld(seat, slotIndex)}
+              rotationY={inventorySlotRotation(seat, slotIndex, item.type)}
+              hovered={
+                hoveredSlot?.seat === seat &&
+                hoveredSlot.slotIndex === slotIndex
+              }
+              onHover={(hovered) =>
+                setHoveredSlot(hovered ? { seat, slotIndex } : null)
+              }
+              onClick={() => onItemClick?.(item, slotIndex)}
+            />
+          );
+        });
+      })}
     </group>
   );
 }

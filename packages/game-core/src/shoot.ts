@@ -1,5 +1,5 @@
-import type { GameState, Player, PlayerId, PublicEvent } from '@buckshot/types';
-import { countAlive } from './turn';
+import type { GameState, Player, PlayerId, PublicEvent } from "@buckshot/types";
+import { countAlive } from "./turn";
 
 export interface ShotContext {
   state: GameState;
@@ -20,9 +20,10 @@ export interface ShotOutcome {
 export function applyShot(ctx: ShotContext): ShotOutcome {
   const { state, players, actorPlayerId, targetPlayerId } = ctx;
   const shell = state.round.shells[state.round.currentShellIndex];
-  if (!shell) throw new Error(`No shell at index ${state.round.currentShellIndex}`);
+  if (!shell)
+    throw new Error(`No shell at index ${state.round.currentShellIndex}`);
   const isSelfShot = actorPlayerId === targetPlayerId;
-  const isLive = shell.type === 'live';
+  const isLive = shell.type === "live";
   const damage = isLive ? (state.turn.sawActive ? 2 : 1) : 0;
   const turnKept = isSelfShot && !isLive;
   const newPlayers = players.map((player) =>
@@ -38,24 +39,33 @@ export function applyShot(ctx: ShotContext): ShotOutcome {
   const currentShellIndex = state.round.currentShellIndex + 1;
   const publicEvents: PublicEvent[] = [
     {
-      type: 'shot',
-      data: { actorPlayerId, targetPlayerId, isSelfShot, shellType: shell.type, damage, turnKept },
+      type: "shot",
+      data: {
+        actorPlayerId,
+        targetPlayerId,
+        isSelfShot,
+        shellType: shell.type,
+        damage,
+        turnKept,
+      },
     },
   ];
   if (damage > 0) {
     publicEvents.push({
-      type: 'hp_changed',
+      type: "hp_changed",
       data: { playerId: targetPlayerId, hp: targetAfter.hp, delta: -damage },
     });
   }
   if (actorEliminated || targetEliminated) {
-    publicEvents.push({ type: 'player_eliminated', data: { playerId: targetPlayerId } });
+    publicEvents.push({
+      type: "player_eliminated",
+      data: { playerId: targetPlayerId },
+    });
   }
 
   const aliveCount = countAlive(newPlayers);
-  const exhausted = currentShellIndex >= state.round.shells.length;
-  const phase: GameState['phase'] =
-    aliveCount <= 1 ? 'game_end' : exhausted ? 'round_end' : 'playing';
+  const phase: GameState["phase"] = aliveCount <= 1 ? "game_end" : "playing";
+
   const newState: GameState = {
     ...state,
     phase,
@@ -71,8 +81,8 @@ export function applyShot(ctx: ShotContext): ShotOutcome {
     },
     lastAction: {
       playerId: actorPlayerId,
-      actionType: isSelfShot ? 'shoot_self' : 'shoot_opponent',
-      result: isLive ? 'hit' : 'miss',
+      actionType: isSelfShot ? "shoot_self" : "shoot_opponent",
+      result: isLive ? "hit" : "miss",
       timestamp: state.round.startedAt,
     },
   };

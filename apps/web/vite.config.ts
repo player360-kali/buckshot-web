@@ -20,6 +20,7 @@ export default defineConfig({
         ws: true,
       },
     },
+    allowedHosts: ["customer.lvh.me"],
   },
   preview: {
     port: 5173,
@@ -31,5 +32,6 @@ export default defineConfig({
         ws: true,
       },
     },
+    allowedHosts: ["customer.lvh.me"],
   },
 });

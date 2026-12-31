@@ -9,7 +9,7 @@ import type {
   SecretEvent,
 } from '@buckshot/types';
 import { distributeItems } from './distribute-items';
-import { loadShells } from './shells';
+import { loadShells, resolveShellConfig } from './shells';
 
 export interface StartNextRoundInput {
   state: GameState;
@@ -37,9 +37,13 @@ export function startNextRound(input: StartNextRoundInput): ActionResult<StartNe
   const progressionIndex = Math.min(nextRoundNumber - 1, gameConfig.roundHpProgression.length - 1);
   const roundHp = gameConfig.roundHpProgression[progressionIndex]!;
   const now = input.now ?? state.round.startedAt;
+  const resolvedShellConfig = resolveShellConfig(room.config, state.rngState);
   const shellResult = loadShells(
-    { shellsPerRound: room.config.shellsPerRound, liveRatio: room.config.liveRatio },
-    state.rngState,
+    {
+      shellsPerRound: resolvedShellConfig.shellsPerRound,
+      liveRatio: resolvedShellConfig.liveRatio,
+    },
+    resolvedShellConfig.rngState,
     nextRoundNumber,
   );
   const aliveIds = new Set(aliveBefore.map((player) => player.id));

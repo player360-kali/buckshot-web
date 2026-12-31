@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import { useGLTF } from "@react-three/drei";
@@ -8,7 +8,7 @@ export interface HandsawItemProps {
   position?: [number, number, number];
   rotation?: [number, number, number];
   scale?: number;
-  state?: "idle" | "active" | "highlighted";
+  state?: "idle" | "active";
 }
 
 export function HandsawItem({
@@ -18,19 +18,22 @@ export function HandsawItem({
   state = "idle",
 }: HandsawItemProps) {
   const bladeRef = useRef<Group>(null);
+
   const blade = useGLTF(MODELS.itemHandsawBlade);
   const handle = useGLTF(MODELS.itemHandsawHandle);
-  const t = useRef(0);
+
+  const bladeScene = useMemo(() => blade.scene.clone(true), [blade.scene]);
+  const handleScene = useMemo(() => handle.scene.clone(true), [handle.scene]);
 
   return (
     <group position={position} rotation={rotation} scale={scale}>
-      <primitive object={handle.scene} />
+      <primitive object={handleScene} />
       <group
         ref={bladeRef}
         rotation={[0, -Math.PI / 2, 0]}
         position={[0.3, 0.045, -1.5]}
       >
-        <primitive object={blade.scene} />
+        <primitive object={bladeScene} />
       </group>
     </group>
   );

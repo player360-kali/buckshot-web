@@ -14,29 +14,29 @@ export interface ItemModelProps {
   position?: [number, number, number];
   rotation?: [number, number, number];
   scale?: number;
-  state?: "idle" | "active" | "highlighted";
+  state?: "idle" | "active";
 }
 
 export function ItemModel({ type, ...rest }: ItemModelProps) {
   switch (type) {
     case "beer":
-      return <BeerItem {...rest} />;
+      return <BeerItem scale={0.8} {...rest} />;
     case "burner_phone":
-      return <BurnerPhoneItem {...rest} />;
+      return <BurnerPhoneItem scale={0.8} {...rest} />;
     case "cigarettes":
-      return <CigaretteItem {...rest} />;
+      return <CigaretteItem scale={0.8} {...rest} />;
     case "hand_saw":
-      return <HandsawItem {...rest} />;
+      return <HandsawItem scale={0.7} {...rest} />;
     case "inverter":
-      return <InverterItem {...rest} />;
+      return <InverterItem scale={0.7} {...rest} />;
     case "jammer":
-      return <JammerItem {...rest} />;
+      return <JammerItem scale={0.9} {...rest} />;
     case "remote":
-      return <RemoteItem {...rest} />;
+      return <RemoteItem scale={0.9} {...rest} />;
     case "adrenaline":
-      return <AdrenalineItem {...rest} />;
+      return <AdrenalineItem scale={0.7} {...rest} />;
     case "magnifying_glass":
-      return <GlassItem {...rest} />;
+      return <GlassItem scale={0.8} {...rest} />;
     default:
       // handcuffs, expired_medicine — multiplayer'da yo'q
       return null;

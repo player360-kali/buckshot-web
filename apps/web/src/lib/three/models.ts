@@ -7,6 +7,9 @@ export const MODELS = {
   shotgunShell: "/models/shotgun/single_shell.glb",
   shotgunShellsBatch: "/models/shotgun/shells_batch.glb",
 
+  briefcase: "/models/items/briefcase.glb",
+  briefcaseLid: "/models/items/briefcase_lid.glb",
+
   // ── Item sub-parts ──────────────────────────────────────────
   // Adrenaline
   itemAdrenalineCap: "/models/items/adrenaline/adrenaline_cap.glb",

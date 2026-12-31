@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import { useGLTF } from "@react-three/drei";
@@ -8,7 +8,7 @@ export interface BeerItemProps {
   position?: [number, number, number];
   rotation?: [number, number, number];
   scale?: number;
-  state?: "idle" | "active" | "highlighted";
+  state?: "idle" | "active";
 }
 
 export function BeerItem({
@@ -24,6 +24,10 @@ export function BeerItem({
   const cap = useGLTF(MODELS.itemBeerCap);
   const tab = useGLTF(MODELS.itemBeerTab);
 
+  const bodyScene = useMemo(() => body.scene.clone(true), [body.scene]);
+  const capScene = useMemo(() => cap.scene.clone(true), [cap.scene]);
+  const tabScene = useMemo(() => tab.scene.clone(true), [tab.scene]);
+
   useFrame((_, delta) => {
     if (!capRef.current || !tabRef.current) return;
     const active = state === "active";
@@ -35,12 +39,12 @@ export function BeerItem({
 
   return (
     <group position={position} rotation={rotation} scale={scale}>
-      <primitive object={body.scene} />
-      <group ref={capRef} position={[-0.18, 0, 0]} rotation={[0, -Math.PI, 0]}>
-        <primitive object={cap.scene} />
+      <primitive object={bodyScene} />
+      <group ref={capRef} rotation={[0, -Math.PI, 0]}>
+        <primitive object={capScene} position={[0.15, 0, 0]} />
       </group>
       <group ref={tabRef} position={[0, 2.6, 0]} rotation={[0, Math.PI, 0]}>
-        <primitive object={tab.scene} />
+        <primitive object={tabScene} />
       </group>
     </group>
   );

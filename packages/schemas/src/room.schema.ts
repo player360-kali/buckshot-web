@@ -8,8 +8,11 @@ export const RoomConfigObjectSchema = z.object({
   maxPlayers: z.union([z.literal(2), z.literal(3), z.literal(4)]),
   pin: z.string().regex(/^\d{6}$/, 'PIN must be 6 digits'),
   startingHp: z.union([z.number().int().min(2).max(5), z.literal('random')]),
-  shellsPerRound: z.number().int().min(4).max(10),
-  liveRatio: z.number().min(0).max(1),
+  shellsPerRound: z.union([
+    z.number().int().min(1).max(10),
+    z.literal('random'),
+  ]),
+  liveRatio: z.union([z.number().min(0).max(1), z.literal('random')]),
   itemsPerRound: z.union([
     z.number().int().min(0).max(8),
     z.literal('random'),

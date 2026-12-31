@@ -1,10 +1,34 @@
 import type { RngState, Shell, ShellType } from '@buckshot/types';
 import { asShellId } from '@buckshot/types';
-import { nextRandom } from './rng';
+import { nextInt, nextRandom } from './rng';
 
 export interface LoadShellsResult {
   shells: Shell[];
   rngState: RngState;
+}
+
+export function resolveShellConfig(
+  config: {
+    shellsPerRound: number | 'random';
+    liveRatio: number | 'random';
+  },
+  rngState: RngState,
+): { shellsPerRound: number; liveRatio: number; rngState: RngState } {
+  let state = rngState;
+  let shellsPerRound = config.shellsPerRound;
+  if (shellsPerRound === 'random') {
+    const result = nextInt(state, 1, 10);
+    shellsPerRound = result.value;
+    state = result.state;
+  }
+
+  let liveRatio = config.liveRatio;
+  if (liveRatio === 'random') {
+    const result = nextRandom(state);
+    liveRatio = result.value;
+    state = result.state;
+  }
+  return { shellsPerRound, liveRatio, rngState: state };
 }
 
 export function computeShellCounts(

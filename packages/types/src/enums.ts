@@ -10,10 +10,8 @@ export type ItemType =
   | "magnifying_glass"
   | "cigarettes"
   | "beer"
-  | "handcuffs"
   | "inverter"
   | "burner_phone"
-  | "expired_medicine"
   | "adrenaline"
   | "remote"
   | "jammer";

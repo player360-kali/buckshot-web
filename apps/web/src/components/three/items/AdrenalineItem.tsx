@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import { useGLTF } from "@react-three/drei";
@@ -8,7 +8,7 @@ export interface AdrenalineItemProps {
   position?: [number, number, number];
   rotation?: [number, number, number];
   scale?: number;
-  state?: "idle" | "active" | "highlighted";
+  state?: "idle" | "active";
 }
 
 export function AdrenalineItem({
@@ -21,11 +21,14 @@ export function AdrenalineItem({
   const body = useGLTF(MODELS.itemAdrenalineBody);
   const cap = useGLTF(MODELS.itemAdrenalineCap);
 
+  const bodyScene = useMemo(() => body.scene.clone(true), [body.scene]);
+  const capScene = useMemo(() => cap.scene.clone(true), [cap.scene]);
+
   return (
     <group position={position} rotation={rotation} scale={scale}>
-      <primitive object={body.scene} />
+      <primitive object={bodyScene} />
       <group ref={capRef} position={[-1.8, 0, 0]}>
-        <primitive object={cap.scene} />
+        <primitive object={capScene} />
       </group>
     </group>
   );

@@ -8,7 +8,8 @@ import type {
   RngState,
 } from '@buckshot/types';
 import { createRng, nextInt } from './rng';
-import { loadShells } from './shells';
+import { distributeItems } from './distribute-items';
+import { loadShells, resolveShellConfig } from './shells';
 
 export interface CreateGameStateInput {
   roomId: RoomId;
@@ -40,18 +41,28 @@ export function createGameState(input: CreateGameStateInput): CreateGameStateRes
   const now = input.now ?? 0;
   const initialRngState = createRng(input.seed);
   const hpResult = computeRound1Hp(input.config, initialRngState);
+  const resolvedShellConfig = resolveShellConfig(input.config, hpResult.rngState);
   const shellResult = loadShells(
-    { shellsPerRound: input.config.shellsPerRound, liveRatio: input.config.liveRatio },
-    hpResult.rngState,
+    {
+      shellsPerRound: resolvedShellConfig.shellsPerRound,
+      liveRatio: resolvedShellConfig.liveRatio,
+    },
+    resolvedShellConfig.rngState,
     1,
   );
-  const players = input.players.map((player): Player => ({
+  const initializedPlayers = input.players.map((player): Player => ({
     ...player,
     hp: hpResult.hp,
     maxHp: hpResult.hp,
     inventory: [],
     skipNextTurn: false,
   }));
+  const itemResult = distributeItems(
+    input.config,
+    initializedPlayers,
+    shellResult.rngState,
+    1,
+  );
 
   const state: GameState = {
     roomId: input.roomId,
@@ -71,7 +82,7 @@ export function createGameState(input: CreateGameStateInput): CreateGameStateRes
       sawActive: false,
     },
     lastAction: null,
-    rngState: shellResult.rngState,
+    rngState: itemResult.rngState,
   };
-  return { state, players };
+  return { state, players: itemResult.players };
 }

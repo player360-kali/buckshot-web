@@ -18,12 +18,26 @@ export function HandsawItem({
   state = "idle",
 }: HandsawItemProps) {
   const bladeRef = useRef<Group>(null);
+  const elapsedRef = useRef(0);
 
   const blade = useGLTF(MODELS.itemHandsawBlade);
   const handle = useGLTF(MODELS.itemHandsawHandle);
 
   const bladeScene = useMemo(() => blade.scene.clone(true), [blade.scene]);
   const handleScene = useMemo(() => handle.scene.clone(true), [handle.scene]);
+
+  useFrame((_, delta) => {
+    const bladeGroup = bladeRef.current;
+    if (!bladeGroup) return;
+    if (state === "active") {
+      elapsedRef.current += delta;
+      bladeGroup.position.x =
+        0.3 + Math.sin((elapsedRef.current / 0.3) * Math.PI * 2) * 0.05;
+    } else {
+      elapsedRef.current = 0;
+      bladeGroup.position.x = 0.3;
+    }
+  });
 
   return (
     <group position={position} rotation={rotation} scale={scale}>

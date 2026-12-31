@@ -35,6 +35,23 @@ export interface DistributeItemsResult {
   rngState: RngState;
 }
 
+function addItemToInventory(
+  inventory: readonly (Item | null)[],
+  item: Item,
+  maxItemsPerPlayer: number,
+): (Item | null)[] {
+  const next = [...inventory];
+  const emptySlot = next.findIndex(
+    (entry, index) => index < maxItemsPerPlayer && entry === null,
+  );
+  if (emptySlot >= 0) {
+    next[emptySlot] = item;
+  } else if (next.length < maxItemsPerPlayer) {
+    next.push(item);
+  }
+  return next;
+}
+
 export function distributeItems(
   config: RoomConfig,
   players: Player[],
@@ -51,26 +68,34 @@ export function distributeItems(
       requestedCount = count.value;
       state = count.state;
     }
-    const openSlots = Math.max(
+    const emptySlots = player.inventory
+      .slice(0, config.maxItemsPerPlayer)
+      .filter((item) => item === null).length;
+    const appendSlots = Math.max(
       0,
       config.maxItemsPerPlayer - player.inventory.length,
     );
+    const openSlots = emptySlots + appendSlots;
     const grantCount = Math.min(
       Math.max(0, Math.floor(requestedCount)),
       openSlots,
     );
-    const addedItems: Item[] = [];
+    let inventory = player.inventory;
     for (let itemIndex = 0; itemIndex < grantCount; itemIndex++) {
       const roll = nextRandom(state);
       state = roll.state;
       const itemType =
         ALL_ITEM_TYPES[Math.floor(roll.value * ALL_ITEM_TYPES.length)]!;
-      addedItems.push({
-        id: asItemId(`i${roundNumber}-${playerIndex}-${itemIndex}`),
-        type: itemType,
-      });
+      inventory = addItemToInventory(
+        inventory,
+        {
+          id: asItemId(`i${roundNumber}-${playerIndex}-${itemIndex}`),
+          type: itemType,
+        },
+        config.maxItemsPerPlayer,
+      );
     }
-    return { ...player, inventory: [...player.inventory, ...addedItems] };
+    return { ...player, inventory };
   });
   return { players: nextPlayers, rngState: state };
 }

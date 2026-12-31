@@ -8,7 +8,7 @@ export const PlayerSchema: z.ZodType<Player> = z.object({
   name: z.string().min(1).max(20),
   hp: z.number().int().min(0).max(5),
   maxHp: z.number().int().min(3).max(5),
-  inventory: z.array(ItemSchema),
+  inventory: z.array(ItemSchema.nullable()),
   isHost: z.boolean(),
   isConnected: z.boolean(),
   skipNextTurn: z.boolean(),

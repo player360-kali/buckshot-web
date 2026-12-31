@@ -1,7 +1,7 @@
 export const MODELS = {
   // Shotgun (statik)
   shotgun: "/models/shotgun/main.glb",
-  shotgunTabletop: "/models/shotgun/tabletop_shotgun.glb",
+  tabletopShotgun: "/models/shotgun/tabletop_shotgun.glb",
   shotgunWithHands: "/models/shotgun/with_hands.glb",
   shotgunBase: "/models/shotgun/base.glb",
   shotgunShell: "/models/shotgun/single_shell.glb",

@@ -3,6 +3,7 @@ import type { ItemType } from "./enums";
 import type { GameState } from "./game-state";
 
 export type TurnAction =
+  | { type: "pickup_shotgun" }
   | { type: "shoot_self" }
   | { type: "shoot_opponent"; targetPlayerId: PlayerId }
   | {

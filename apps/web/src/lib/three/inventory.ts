@@ -92,3 +92,8 @@ export const INVENTORY_ITEM_SCALE = 0.1;
 export function inventorySlotsForSeat(seat: SeatId): Vec3[] {
   return Array.from({ length: 8 }, (_, i) => inventorySlotWorld(seat, i));
 }
+
+export function targetAreaWorld(seat: SeatId): Vec3 {
+  const s = SEATS[seat];
+  return [s.position[0], s.position[1] + 0.3, s.position[2]];
+}

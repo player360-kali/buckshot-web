@@ -13,14 +13,19 @@ function poseNameForStep(stepName: string | null): string {
   return "idle";
 }
 
-export function Shotgun() {
+export interface ShotgunProps {
+  poseOverride?: "idle" | "aim-self" | "aim-opponent" | "recoil";
+  scale?: number;
+}
+
+export function Shotgun({ poseOverride, scale = 1 }: ShotgunProps) {
   const ref = useRef<Group>(null);
   const { scene } = useGLTF(MODELS.shotgun);
   const current = useAnimationQueue((s) => s.current);
-  const poseName = poseNameForStep(current?.name ?? null);
+  const poseName = poseOverride ?? poseNameForStep(current?.name ?? null);
   const pose = SHOTGUN_POSES[poseName] ?? SHOTGUN_POSES.idle!;
 
   useDampedTransform(ref, pose.position, pose.rotation, 8);
 
-  return <primitive ref={ref} object={scene} />;
+  return <primitive ref={ref} object={scene} scale={scale} />;
 }

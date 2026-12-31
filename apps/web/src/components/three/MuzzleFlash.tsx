@@ -6,13 +6,17 @@ import type { Vec3 } from "@/lib/three/animations/types";
 
 export interface MuzzleFlashProps {
   position?: Vec3;
+  force?: boolean;
 }
 
 const DEFAULT_POSITION: Vec3 = [0, 1, -1.5];
 
-export function MuzzleFlash({ position = DEFAULT_POSITION }: MuzzleFlashProps) {
+export function MuzzleFlash({
+  position = DEFAULT_POSITION,
+  force = false,
+}: MuzzleFlashProps) {
   const current = useAnimationQueue((s) => s.current);
-  const isFiring = current?.id === "fire";
+  const isFiring = force || current?.id === "fire";
   const meshRef = useRef<Mesh>(null);
   const matRef = useRef<MeshBasicMaterial>(null);
   const t = useRef(0);

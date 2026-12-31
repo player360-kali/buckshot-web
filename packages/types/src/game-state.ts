@@ -14,6 +14,7 @@ export interface TurnState {
   shotCount: number;
   skipNextPlayer: boolean;
   sawActive: boolean;
+  shotgunPickedUp: boolean;
 }
 
 export interface RoundState {

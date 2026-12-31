@@ -82,6 +82,32 @@ export function applyTurnAction(
     return { ok: false, error: "not_your_turn" };
   const actor = room.players.find((player) => player.id === actorPlayerId);
   if (!actor || actor.hp <= 0) return { ok: false, error: "player_dead" };
+  if (action.type === "pickup_shotgun") {
+    if (state.turn.shotgunPickedUp) {
+      return {
+        ok: true,
+        data: { state, room, publicEvents: [], secretEvents: [] },
+      };
+    }
+    const pickedUpState: GameState = {
+      ...state,
+      turn: { ...state.turn, shotgunPickedUp: true },
+    };
+    return {
+      ok: true,
+      data: {
+        state: pickedUpState,
+        room: { ...room, updatedAt: now },
+        publicEvents: [
+          {
+            type: "shotgun_picked_up",
+            data: { playerId: actorPlayerId },
+          },
+        ],
+        secretEvents: [],
+      },
+    };
+  }
   if (action.type === "use_item")
     return applyUseItem({ state, room, actorPlayerId, action, now });
 
@@ -160,7 +186,7 @@ function applyUseItem(input: {
   const { state, room, actorPlayerId, action, now } = input;
   const actor = room.players.find((player) => player.id === actorPlayerId);
   if (!actor || actor.hp <= 0) return { ok: false, error: "player_dead" };
-  const item = actor.inventory.find((entry) => entry.id === action.itemId);
+  const item = actor.inventory.find((entry) => entry?.id === action.itemId);
   if (!item) return { ok: false, error: "item_not_in_inventory" };
   if (item.type !== action.itemType)
     return { ok: false, error: "invalid_target" };
@@ -177,29 +203,37 @@ function applyUseItem(input: {
     if (!target || target.hp <= 0)
       return { ok: false, error: "invalid_target" };
   }
+  if (action.itemType === "hand_saw" && state.turn.sawActive) {
+    return { ok: false, error: "invalid_phase" };
+  }
   if (action.itemType === "adrenaline") {
     if (!action.targetItemId) return { ok: false, error: "invalid_target" };
     const target = room.players.find(
       (player) => player.id === action.targetPlayerId,
     );
     const stolenItem = target?.inventory.find(
-      (entry) => entry.id === action.targetItemId,
+      (entry) => entry?.id === action.targetItemId,
     );
     if (!stolenItem) return { ok: false, error: "invalid_target" };
     if (stolenItem.type === "adrenaline")
       return { ok: false, error: "item_not_targetable" };
   }
 
-  const playersWithoutItem = room.players.map((player) =>
-    player.id === actorPlayerId
-      ? {
-          ...player,
-          inventory: player.inventory.filter(
-            (entry) => entry.id !== action.itemId,
-          ),
-        }
-      : player,
-  );
+  const playersWithoutItem = room.players.map((player) => {
+    if (player.id !== actorPlayerId) return player;
+    const slotIndex = player.inventory.findIndex(
+      (entry) => entry?.id === action.itemId,
+    );
+    return {
+      ...player,
+      inventory:
+        slotIndex < 0
+          ? player.inventory
+          : player.inventory.map((entry, index) =>
+              index === slotIndex ? null : entry,
+            ),
+    };
+  });
   const effect = dispatchItem({
     state,
     players: playersWithoutItem,

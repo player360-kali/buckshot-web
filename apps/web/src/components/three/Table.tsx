@@ -3,7 +3,6 @@ import { useEffect, useRef } from "react";
 import { type Group } from "three";
 import { Model } from "./Model";
 import { MODELS } from "@/lib/three/models";
-import { TabletopShotgun } from "./TabletopShotgun";
 import { ShellMachine } from "./shell-machine/ShellMachine";
 import type { ShellType } from "@buckshot/types";
 
@@ -30,7 +29,6 @@ function easeSlotClunk(t: number): number {
 interface TableProps {
   speed?: number;
   step: number;
-  isShotgunLocked?: boolean;
   shellTypes: readonly ShellType[];
   isShellMachineOpen?: boolean;
 }
@@ -38,7 +36,6 @@ interface TableProps {
 export function Table({
   speed = 160,
   step,
-  isShotgunLocked = false,
   shellTypes,
   isShellMachineOpen = false,
 }: TableProps) {
@@ -93,7 +90,6 @@ export function Table({
         <Model path={MODELS.tableRotatorRing} rotation={[0, Math.PI / 4, 0]} />
         <Model path={MODELS.centralRotateSequence} />
 
-        <TabletopShotgun lock={isShotgunLocked} />
         <ShellMachine shellTypes={shellTypes} open={isShellMachineOpen} />
       </group>
     </>

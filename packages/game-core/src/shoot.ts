@@ -77,7 +77,7 @@ export function applyShot(ctx: ShotContext): ShotOutcome {
     turn: {
       ...state.turn,
       shotCount: state.turn.shotCount + 1,
-      sawActive: state.turn.sawActive && !isLive,
+      sawActive: false,
     },
     lastAction: {
       playerId: actorPlayerId,

@@ -1,5 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
+import { MeshStandardMaterial } from "three";
+import type { Mesh } from "three";
 import { MODELS } from "@/lib/three/models";
 
 export interface BurnerPhoneItemProps {
@@ -19,7 +22,39 @@ export function BurnerPhoneItem({
   const screen = useGLTF(MODELS.itemBurnerPhoneScreen);
 
   const bodyScene = useMemo(() => body.scene.clone(true), [body.scene]);
-  const screenScene = useMemo(() => screen.scene.clone(true), [screen.scene]);
+  const elapsedRef = useRef(0);
+  const screenScene = useMemo(() => {
+    const scene = screen.scene.clone(true);
+    scene.traverse((object) => {
+      const mesh = object as Mesh;
+      if (!mesh.isMesh) return;
+      mesh.material = Array.isArray(mesh.material)
+        ? mesh.material.map((material) => material.clone())
+        : mesh.material.clone();
+    });
+    return scene;
+  }, [screen.scene]);
+
+  useFrame((_, delta) => {
+    if (state !== "active") {
+      elapsedRef.current = 0;
+      return;
+    }
+    elapsedRef.current += delta;
+    const pulse = 0.5 + 0.5 * Math.sin(elapsedRef.current * Math.PI * 4);
+    screenScene.traverse((object) => {
+      const mesh = object as Mesh;
+      if (!mesh.isMesh) return;
+      const materials = Array.isArray(mesh.material)
+        ? mesh.material
+        : [mesh.material];
+      for (const material of materials) {
+        if (material instanceof MeshStandardMaterial) {
+          material.emissiveIntensity = 0.2 + pulse * 0.6;
+        }
+      }
+    });
+  });
 
   return (
     <group position={position} rotation={rotation} scale={scale}>

@@ -5,6 +5,9 @@ import type { ActionError, ActionResult, TurnAction } from "@buckshot/types";
 
 const TurnActionInputSchema = z.discriminatedUnion("type", [
   z.object({
+    type: z.literal("pickup_shotgun"),
+  }),
+  z.object({
     type: z.literal("shoot_self"),
   }),
   z.object({

@@ -14,6 +14,7 @@ export const TurnStateSchema: z.ZodType<TurnState> = z.object({
   shotCount: z.number().int().nonnegative(),
   sawActive: z.boolean(),
   skipNextPlayer: z.boolean(),
+  shotgunPickedUp: z.boolean(),
 });
 
 export const RoundStateSchema: z.ZodType<RoundState> = z.object({

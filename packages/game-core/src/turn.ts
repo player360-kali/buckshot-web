@@ -22,7 +22,14 @@ export function getNextPlayer(
 export function advanceTurn(state: GameState, players: readonly Player[]): GameState {
   const nextPlayerId = getNextPlayer(players, state.turn.currentPlayerId, state.turn.direction);
   if (nextPlayerId === null) return state;
-  return { ...state, turn: { ...state.turn, currentPlayerId: nextPlayerId } };
+  return {
+    ...state,
+    turn: {
+      ...state.turn,
+      currentPlayerId: nextPlayerId,
+      shotgunPickedUp: false,
+    },
+  };
 }
 
 export interface AdvanceTurnResult {
@@ -46,7 +53,14 @@ export function advanceTurnWithSkips(
     const nextPlayer = players.find((player) => player.id === nextId);
     if (!nextPlayer?.skipNextTurn || nextId === currentId) {
       return {
-        state: { ...state, turn: { ...state.turn, currentPlayerId: nextId } },
+        state: {
+          ...state,
+          turn: {
+            ...state.turn,
+            currentPlayerId: nextId,
+            shotgunPickedUp: false,
+          },
+        },
         players,
         skippedPlayerIds,
       };
@@ -59,7 +73,14 @@ export function advanceTurnWithSkips(
   }
 
   return {
-    state: { ...state, turn: { ...state.turn, currentPlayerId: currentId } },
+    state: {
+      ...state,
+      turn: {
+        ...state.turn,
+        currentPlayerId: currentId,
+        shotgunPickedUp: false,
+      },
+    },
     players,
     skippedPlayerIds,
   };

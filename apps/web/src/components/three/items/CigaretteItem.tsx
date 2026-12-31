@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import { useGLTF } from "@react-three/drei";
 import { MODELS } from "@/lib/three/models";
@@ -29,6 +30,22 @@ export function CigaretteItem({
     () => cigarette.scene.clone(true),
     [cigarette.scene],
   );
+
+  useFrame((_, delta) => {
+    const active = state === "active";
+    if (capRef.current) {
+      capRef.current.position.y +=
+        ((active ? 1 : 0.85) - capRef.current.position.y) * delta * 10;
+      capRef.current.rotation.z +=
+        ((active ? Math.PI + 0.8 : Math.PI) - capRef.current.rotation.z) *
+        delta *
+        10;
+    }
+    if (cigRef.current) {
+      cigRef.current.position.y +=
+        ((active ? 0.9 : 0.75) - cigRef.current.position.y) * delta * 10;
+    }
+  });
 
   return (
     <group position={position} rotation={rotation} scale={scale}>

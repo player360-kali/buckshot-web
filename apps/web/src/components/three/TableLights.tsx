@@ -1,19 +1,27 @@
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { Group, Material, Mesh, Object3D } from "three";
+import type { Material, Mesh, Object3D, Group } from "three";
 import { Model } from "./Model";
 import { MODELS } from "@/lib/three/models";
+import { SEATS, type SeatId } from "@/lib/three/layout";
 
-const IDLE_SPIN_SPEED = 0.5; // rad/s
-const DIRECTION_PAUSE_MS = 900; // pause on direction change
-
+const TURN_MOVE_MS = 400;
+const DIRECTION_PAUSE_MS = 900;
 const WIN_BLINK_SPEED = 4;
 const WIN_BLINK_MIN = 0.15;
 const WIN_BLINK_MAX = 1;
 
 interface TableLightsProps {
   turn: "left" | "right";
+  currentSeat: SeatId;
   hasWin: boolean;
+}
+
+interface MoveState {
+  from: number;
+  to: number;
+  elapsed: number;
+  pauseMs: number;
 }
 
 function collectMaterials(root: Object3D): Material[] {
@@ -22,7 +30,7 @@ function collectMaterials(root: Object3D): Material[] {
     const mesh = obj as Mesh;
     if (!mesh.isMesh) return;
     if (Array.isArray(mesh.material)) {
-      mesh.material = mesh.material.map((m) => m.clone());
+      mesh.material = mesh.material.map((material) => material.clone());
       materials.push(...mesh.material);
     } else if (mesh.material) {
       mesh.material = mesh.material.clone();
@@ -32,75 +40,79 @@ function collectMaterials(root: Object3D): Material[] {
   return materials;
 }
 
-type TurnMode = "spinning" | "pausing";
+function shortestAngleDelta(from: number, to: number): number {
+  const fullTurn = Math.PI * 2;
+  return (((to - from + Math.PI) % fullTurn) + fullTurn) % fullTurn - Math.PI;
+}
 
-export function TableLights({ turn, hasWin }: TableLightsProps) {
+export function TableLights({ turn, currentSeat, hasWin }: TableLightsProps) {
   const groupRef = useRef<Group | null>(null);
   const materialsRef = useRef<Material[]>([]);
   const winStartRef = useRef<number | null>(null);
+  const previousSeatRef = useRef<SeatId | null>(null);
+  const previousTurnRef = useRef(turn);
+  const moveRef = useRef<MoveState>({ from: 0, to: 0, elapsed: TURN_MOVE_MS, pauseMs: 0 });
 
-  // Turn-mode state machine
-  const turnModeRef = useRef<TurnMode>("spinning");
-  const pauseElapsedRef = useRef(0);
-  const prevTurnRef = useRef<"left" | "right">(turn);
-
-  // Collect materials once on mount
   useEffect(() => {
     const group = groupRef.current;
     if (!group) return;
-
-    const materials = collectMaterials(group);
-    for (const mat of materials) {
-      mat.transparent = true;
-      mat.needsUpdate = true;
+    materialsRef.current = collectMaterials(group);
+    for (const material of materialsRef.current) {
+      material.transparent = true;
+      material.needsUpdate = true;
     }
-    materialsRef.current = materials;
+    const target = SEATS[currentSeat].rotationY + Math.PI;
+    group.rotation.y = target;
+    moveRef.current = { from: target, to: target, elapsed: TURN_MOVE_MS, pauseMs: 0 };
+    previousSeatRef.current = currentSeat;
+    previousTurnRef.current = turn;
   }, []);
 
-  // Direction change → pause
   useEffect(() => {
-    if (prevTurnRef.current === turn) return;
-    prevTurnRef.current = turn;
-    turnModeRef.current = "pausing";
-    pauseElapsedRef.current = 0;
-  }, [turn]);
+    const group = groupRef.current;
+    if (!group) return;
+    const seatChanged = previousSeatRef.current !== currentSeat;
+    const directionChanged = previousTurnRef.current !== turn;
+    if (!seatChanged && !directionChanged) return;
+    const from = group.rotation.y;
+    const target = from + shortestAngleDelta(from, SEATS[currentSeat].rotationY + Math.PI);
+    moveRef.current = {
+      from,
+      to: target,
+      elapsed: 0,
+      pauseMs: directionChanged ? DIRECTION_PAUSE_MS : 0,
+    };
+    previousSeatRef.current = currentSeat;
+    previousTurnRef.current = turn;
+  }, [currentSeat, turn]);
 
   useFrame((state, delta) => {
     const group = groupRef.current;
     if (!group || materialsRef.current.length === 0) return;
-
-    const dt = Math.min(delta, 0.05);
+    const dtMs = Math.min(delta, 0.05) * 1000;
 
     if (hasWin) {
-      if (winStartRef.current === null) {
-        winStartRef.current = state.clock.elapsedTime;
-      }
-      group.rotation.set(0, 0, 0);
+      if (winStartRef.current === null) winStartRef.current = state.clock.elapsedTime;
       const elapsed = state.clock.elapsedTime - winStartRef.current;
       const phase = (elapsed * WIN_BLINK_SPEED) % 1;
       const blink = phase < 0.5 ? 1 : 0;
       const opacity = WIN_BLINK_MIN + (WIN_BLINK_MAX - WIN_BLINK_MIN) * blink;
-      for (const mat of materialsRef.current) mat.opacity = opacity;
-
-      turnModeRef.current = "spinning";
-      pauseElapsedRef.current = 0;
+      for (const material of materialsRef.current) material.opacity = opacity;
       return;
     }
 
     winStartRef.current = null;
-
-    for (const mat of materialsRef.current) mat.opacity = 1;
-
-    if (turnModeRef.current === "pausing") {
-      pauseElapsedRef.current += dt * 1000;
-      if (pauseElapsedRef.current >= DIRECTION_PAUSE_MS) {
-        turnModeRef.current = "spinning";
-        pauseElapsedRef.current = 0;
-      }
+    for (const material of materialsRef.current) material.opacity = 1;
+    const move = moveRef.current;
+    if (move.pauseMs > 0) {
+      move.pauseMs = Math.max(0, move.pauseMs - dtMs);
       return;
     }
-
-    group.rotation.y += dt * IDLE_SPIN_SPEED * (turn === "right" ? 1 : -1);
+    if (move.elapsed >= TURN_MOVE_MS) return;
+    move.elapsed = Math.min(TURN_MOVE_MS, move.elapsed + dtMs);
+    const t = move.elapsed / TURN_MOVE_MS;
+    const eased = 1 - Math.pow(1 - t, 3);
+    group.rotation.y = move.from + (move.to - move.from) * eased;
   });
 
   return (

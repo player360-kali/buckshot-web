@@ -1,6 +1,8 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
+import { MeshStandardMaterial } from "three";
+import type { Mesh } from "three";
 import { MODELS } from "@/lib/three/models";
 
 export interface RemoteItemProps {
@@ -20,10 +22,17 @@ export function RemoteItem({
   const blinker = useGLTF(MODELS.itemRemoteBlinker);
 
   const bodyScene = useMemo(() => body.scene.clone(true), [body.scene]);
-  const blinkerScene = useMemo(
-    () => blinker.scene.clone(true),
-    [blinker.scene],
-  );
+  const blinkerScene = useMemo(() => {
+    const scene = blinker.scene.clone(true);
+    scene.traverse((object) => {
+      const mesh = object as Mesh;
+      if (!mesh.isMesh) return;
+      mesh.material = Array.isArray(mesh.material)
+        ? mesh.material.map((material) => material.clone())
+        : mesh.material.clone();
+    });
+    return scene;
+  }, [blinker.scene]);
 
   const t = useRef(0);
 
@@ -31,21 +40,34 @@ export function RemoteItem({
     if (!blinkerScene) return;
     const active = state === "active";
     if (active) {
-      t.current += delta * 4;
-      const pulse = 0.5 + 0.5 * Math.sin(t.current);
+      t.current += delta;
+      const pulseTime = t.current * Math.PI * 4;
+      const pulse = 0.5 + 0.5 * Math.sin(pulseTime);
       blinkerScene.traverse((obj) => {
-        const mesh = obj as import("three").Mesh;
+        const mesh = obj as Mesh;
         if (mesh.isMesh && mesh.material) {
-          const mat = mesh.material as import("three").MeshStandardMaterial;
-          if (mat.emissive) mat.emissiveIntensity = pulse;
+          const materials = Array.isArray(mesh.material)
+            ? mesh.material
+            : [mesh.material];
+          for (const material of materials) {
+            if (material instanceof MeshStandardMaterial) {
+              material.emissiveIntensity = pulse;
+            }
+          }
         }
       });
     } else {
       blinkerScene.traverse((obj) => {
-        const mesh = obj as import("three").Mesh;
+        const mesh = obj as Mesh;
         if (mesh.isMesh && mesh.material) {
-          const mat = mesh.material as import("three").MeshStandardMaterial;
-          if (mat.emissive) mat.emissiveIntensity = 0;
+          const materials = Array.isArray(mesh.material)
+            ? mesh.material
+            : [mesh.material];
+          for (const material of materials) {
+            if (material instanceof MeshStandardMaterial) {
+              material.emissiveIntensity = 0;
+            }
+          }
         }
       });
     }

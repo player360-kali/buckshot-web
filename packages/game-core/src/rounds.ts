@@ -83,6 +83,7 @@ export function startNextRound(input: StartNextRoundInput): ActionResult<StartNe
       shotCount: 0,
       skipNextPlayer: false,
       sawActive: false,
+      shotgunPickedUp: false,
     },
     lastAction: null,
     rngState: itemResult.rngState,

@@ -80,6 +80,7 @@ export function createGameState(input: CreateGameStateInput): CreateGameStateRes
       shotCount: 0,
       skipNextPlayer: false,
       sawActive: false,
+      shotgunPickedUp: false,
     },
     lastAction: null,
     rngState: itemResult.rngState,

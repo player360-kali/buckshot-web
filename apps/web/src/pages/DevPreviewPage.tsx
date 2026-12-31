@@ -566,7 +566,6 @@ export default function DevPreviewPage() {
                   hasWin={sandboxHasWin}
                   shellTypes={["blank", "live"]}
                   mySeat={sandboxPovSeat}
-                  inventory={debugInventories[sandboxPovSeat]}
                   inventories={debugInventories}
                   onItemClick={(item, slot) =>
                     console.log("item click:", item.type, "slot:", slot)

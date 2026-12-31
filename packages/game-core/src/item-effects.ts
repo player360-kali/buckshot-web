@@ -236,20 +236,25 @@ function applyAdrenaline(ctx: ItemEffectContext): ItemEffectResult {
   const targetItemId = ctx.targetItemId;
   if (!targetPlayerId || !targetItemId) return unchanged(ctx);
   const target = ctx.players.find((player) => player.id === targetPlayerId);
-  const stolen = target?.inventory.find((item) => item.id === targetItemId);
+  const stolen = target?.inventory.find((item) => item?.id === targetItemId);
   if (!target || !stolen || stolen.type === "adrenaline") {
     return unchanged(ctx);
   }
-  const playersWithoutStolen = ctx.players.map((player) =>
-    player.id === targetPlayerId
-      ? {
-          ...player,
-          inventory: player.inventory.filter(
-            (item) => item.id !== targetItemId,
-          ),
-        }
-      : player,
-  );
+  const playersWithoutStolen = ctx.players.map((player) => {
+    if (player.id !== targetPlayerId) return player;
+    const slotIndex = player.inventory.findIndex(
+      (item) => item?.id === targetItemId,
+    );
+    return {
+      ...player,
+      inventory:
+        slotIndex < 0
+          ? player.inventory
+          : player.inventory.map((item, index) =>
+              index === slotIndex ? null : item,
+            ),
+    };
+  });
   const stolenContext: ItemEffectContext = {
     ...ctx,
     players: playersWithoutStolen,

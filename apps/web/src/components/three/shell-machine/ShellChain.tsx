@@ -34,6 +34,14 @@ export interface ShellChainProps {
 export function ShellChain({ shellTypes }: ShellChainProps) {
   const time = useShellTime();
   const segRefs = useRef<(Group | null)[]>([]);
+  const previewShellTypes = useMemo(
+    () =>
+      [...shellTypes].sort((a, b) => {
+        if (a === b) return 0;
+        return a === "live" ? -1 : 1;
+      }),
+    [shellTypes],
+  );
 
   const { closedOrientation, hingeRotation } = useMemo(
     () => ({
@@ -72,7 +80,7 @@ export function ShellChain({ shellTypes }: ShellChainProps) {
     }
   });
 
-  const typeAt = (i: number): ShellType => shellTypes[i] ?? "blank";
+  const typeAt = (i: number): ShellType => previewShellTypes[i] ?? "blank";
 
   const renderSegment = (i: number): ReactNode => {
     const isFirst = i === 0;

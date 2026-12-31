@@ -18,6 +18,7 @@ export function InverterItem({
   state = "idle",
 }: InverterItemProps) {
   const rotatorRef = useRef<Group>(null);
+  const elapsedRef = useRef(0);
 
   const body = useGLTF(MODELS.itemInverterBody);
   const rotator = useGLTF(MODELS.itemInverterRotator);
@@ -27,6 +28,20 @@ export function InverterItem({
     () => rotator.scene.clone(true),
     [rotator.scene],
   );
+
+  useFrame((_, delta) => {
+    const rotatorGroup = rotatorRef.current;
+    if (!rotatorGroup) return;
+    if (state === "active") {
+      elapsedRef.current = Math.min(0.6, elapsedRef.current + delta);
+      const progress = elapsedRef.current / 0.6;
+      const eased = progress * progress * (3 - 2 * progress);
+      rotatorGroup.rotation.y = Math.PI / 2 + Math.PI * eased;
+    } else {
+      elapsedRef.current = 0;
+      rotatorGroup.rotation.y = Math.PI / 2;
+    }
+  });
 
   return (
     <group position={position} rotation={rotation} scale={scale}>

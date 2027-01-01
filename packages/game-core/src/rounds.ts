@@ -9,7 +9,7 @@ import type {
   SecretEvent,
 } from '@buckshot/types';
 import { distributeItems } from './distribute-items';
-import { loadShells, resolveShellConfig } from './shells';
+import { countShellTypes, loadShells, resolveShellConfig } from './shells';
 
 export interface StartNextRoundInput {
   state: GameState;
@@ -73,6 +73,7 @@ export function startNextRound(input: StartNextRoundInput): ActionResult<StartNe
     round: {
       roundNumber: nextRoundNumber,
       shells: shellResult.shells,
+      loaded: countShellTypes(shellResult.shells),
       currentShellIndex: 0,
       ejectedShells: [],
       startedAt: now,

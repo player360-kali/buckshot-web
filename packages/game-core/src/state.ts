@@ -9,7 +9,7 @@ import type {
 } from '@buckshot/types';
 import { createRng, nextInt } from './rng';
 import { distributeItems } from './distribute-items';
-import { loadShells, resolveShellConfig } from './shells';
+import { countShellTypes, loadShells, resolveShellConfig } from './shells';
 
 export interface CreateGameStateInput {
   roomId: RoomId;
@@ -70,6 +70,7 @@ export function createGameState(input: CreateGameStateInput): CreateGameStateRes
     round: {
       roundNumber: 1,
       shells: shellResult.shells,
+      loaded: countShellTypes(shellResult.shells),
       currentShellIndex: 0,
       ejectedShells: [],
       startedAt: now,

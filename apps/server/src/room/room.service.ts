@@ -27,7 +27,7 @@ export interface RemovePlayerResult {
   roomDeleted: boolean;
 }
 
-export type StartGameError = 'not_host' | 'not_enough_players' | 'game_already_started';
+export type StartGameError = 'not_host' | 'not_enough_players' | 'game_already_started' | 'players_not_ready';
 export type StartGameOutcome = { ok: true; room: Room } | { ok: false; error: StartGameError };
 
 @Injectable()
@@ -195,6 +195,10 @@ export class RoomService {
     if (state.room.hostId !== callerPlayerId) return { ok: false, error: 'not_host' };
     if (state.room.phase !== 'lobby') return { ok: false, error: 'game_already_started' };
     if (state.room.players.length < 2) return { ok: false, error: 'not_enough_players' };
+    const waiting = state.room.players.some(
+      (player) => player.id !== callerPlayerId && !state.readyPlayerIds.has(player.id),
+    );
+    if (waiting) return { ok: false, error: 'players_not_ready' };
     state.room = { ...state.room, phase: 'starting', updatedAt: Date.now() };
     return { ok: true, room: state.room };
   }

@@ -13,6 +13,7 @@ export type NetworkErrorCode =
   | 'game_not_started'
   | 'game_already_started'
   | 'not_enough_players'
+  | 'players_not_ready'
   | 'action_duplicate'
   | 'invalid_payload'
   | 'rate_limited'

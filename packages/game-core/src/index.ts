@@ -9,3 +9,4 @@ export * from './distribute-items';
 export * from './item-effects';
 export * from './rounds';
 export * from './public-state';
+export * from './eliminate';

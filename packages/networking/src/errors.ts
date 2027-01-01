@@ -15,6 +15,8 @@ export type NetworkErrorCode =
   | 'not_enough_players'
   | 'players_not_ready'
   | 'action_duplicate'
+  | 'waiting_for_players'
+  | 'kick_too_early'
   | 'invalid_payload'
   | 'rate_limited'
   | 'internal_error';

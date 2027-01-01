@@ -60,6 +60,12 @@ export class SessionService {
     return session;
   }
 
+  removeByPlayer(playerId: PlayerId): void {
+    for (const [token, session] of this.sessionsByToken) {
+      if (session.playerId === playerId) this.removeByToken(token);
+    }
+  }
+
   removeByToken(token: string): void {
     const session = this.sessionsByToken.get(token);
     if (!session) return;

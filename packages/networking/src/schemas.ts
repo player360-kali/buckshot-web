@@ -17,6 +17,10 @@ export const RoomUpdateConfigPayloadSchema = z.object({
   config: RoomConfigObjectSchema.partial(),
 });
 
+export const GameKickPayloadSchema = z.object({
+  targetPlayerId: z.string().min(1).max(64),
+});
+
 export const GameActionPayloadSchema = z.object({
   actionId: z.string().min(1).max(64),
   action: TurnActionSchema,

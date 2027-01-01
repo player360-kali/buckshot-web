@@ -12,14 +12,17 @@ import {
   type TurnAction,
 } from "@buckshot/types";
 import {
-  advanceTurnWithSkips,
   applyTurnAction,
   createGameState,
+  eliminatePlayer,
   startNextRound,
 } from "@buckshot/game-core";
-import type { AckError } from "@buckshot/networking";
+import type {
+  AckError,
+  GameActionResultPayload as EliminationResult,
+  WaitingPlayer,
+} from "@buckshot/networking";
 import { RoomService } from "../room/room.service";
-import { TurnTimerService } from "./turn-timer.service";
 
 export interface StartGameResult {
   state: GameState;
@@ -39,26 +42,13 @@ export type ProcessActionOutcome =
   | { ok: true; data: ProcessActionResult }
   | { ok: false; error: AckError; message?: string };
 
-export interface TimeoutResult {
-  actionId: string;
-  actorPlayerId: PlayerId;
-  publicEvents: PublicEvent[];
-  newState: GameState;
-  newRoom: Room;
-}
-
-const DISCONNECT_GRACE_MS = 30_000;
+const KICK_AFTER_MS = { loading: 60_000, disconnected: 30_000 } as const;
 
 @Injectable()
 export class GameService {
   private readonly logger = new Logger(GameService.name);
   private readonly gameConfig: GameConfig = DEFAULT_GAME_CONFIG;
-  onTimeout: ((roomId: RoomId, result: TimeoutResult) => void) | null = null;
-
-  constructor(
-    private readonly roomService: RoomService,
-    private readonly turnTimerService: TurnTimerService,
-  ) {}
+  constructor(private readonly roomService: RoomService) {}
 
   startGame(roomId: RoomId): StartGameResult | null {
     const roomState = this.roomService.getRoom(roomId);
@@ -80,6 +70,8 @@ export class GameService {
       seed: randomInt(0, 2 ** 31),
       now,
     });
+    roomState.loadedPlayerIds.clear();
+    roomState.waitingSince.clear();
     roomState.gameState = state;
     roomState.room = {
       ...roomState.room,
@@ -87,7 +79,6 @@ export class GameService {
       phase: "playing",
       updatedAt: now,
     };
-    this.resetTurnTimer(roomId);
     return { state, room: roomState.room };
   }
 
@@ -106,6 +97,10 @@ export class GameService {
       return { ok: false, error: "action_duplicate" };
     }
 
+    if (this.getWaiting(roomId).length > 0) {
+      return { ok: false, error: "waiting_for_players" };
+    }
+
     const result = applyTurnAction({
       state: roomState.gameState,
       room: roomState.room,
@@ -118,7 +113,6 @@ export class GameService {
     roomState.processedActionIds.add(actionId);
     roomState.gameState = result.data.state;
     roomState.room = result.data.room;
-    this.resetTurnTimer(roomId);
     return {
       ok: true,
       data: {
@@ -129,51 +123,6 @@ export class GameService {
         newState: result.data.state,
         newRoom: result.data.room,
       },
-    };
-  }
-
-  processTimeout(roomId: RoomId): TimeoutResult | null {
-    const roomState = this.roomService.getRoom(roomId);
-    if (!roomState?.gameState || roomState.gameState.phase !== "playing")
-      return null;
-    if (roomState.room.players.filter((player) => player.hp > 0).length <= 1)
-      return null;
-
-    const previousPlayerId = roomState.gameState.turn.currentPlayerId;
-    const advanced = advanceTurnWithSkips(
-      roomState.gameState,
-      roomState.room.players,
-    );
-    if (advanced.state.turn.currentPlayerId === previousPlayerId) return null;
-
-    const now = Date.now();
-    const newState = advanced.state;
-    const newRoom: Room = {
-      ...roomState.room,
-      players: advanced.players,
-      updatedAt: now,
-    };
-    const actionId = "timeout-" + now;
-    const publicEvents: PublicEvent[] = [
-      { type: "turn_timeout", data: { playerId: previousPlayerId } },
-      ...advanced.skippedPlayerIds.map((playerId: string): PublicEvent => ({
-        type: "player_turn_skipped",
-        data: { playerId },
-      })),
-      {
-        type: "turn_changed",
-        data: { currentPlayerId: newState.turn.currentPlayerId },
-      },
-    ];
-    roomState.gameState = newState;
-    roomState.room = newRoom;
-    this.resetTurnTimer(roomId);
-    return {
-      actionId,
-      actorPlayerId: previousPlayerId,
-      publicEvents,
-      newState,
-      newRoom,
     };
   }
 
@@ -201,7 +150,6 @@ export class GameService {
     roomState.gameState = result.data.state;
     roomState.room = result.data.room;
     roomState.processedActionIds.clear();
-    this.resetTurnTimer(roomId);
     return {
       roundNumber: result.data.state.round.roundNumber,
       state: result.data.state,
@@ -209,62 +157,67 @@ export class GameService {
     };
   }
 
-  forceSkipCurrentPlayer(roomId: RoomId): TimeoutResult | null {
-    return this.processTimeout(roomId);
-  }
-
-  refreshTimer(roomId: RoomId): void {
-    this.resetTurnTimer(roomId);
-  }
-
-  clearTimer(roomId: RoomId): void {
-    this.turnTimerService.cancelTimer(roomId);
-  }
-
-  private resetTurnTimer(roomId: RoomId): void {
+  /** Alive players the game is paused for. */
+  getWaiting(roomId: RoomId): WaitingPlayer[] {
     const roomState = this.roomService.getRoom(roomId);
-    if (!roomState?.gameState) {
-      this.turnTimerService.cancelTimer(roomId);
-      return;
+    if (!roomState?.gameState || roomState.gameState.phase !== "playing") return [];
+    const now = Date.now();
+    const waiting: WaitingPlayer[] = [];
+    for (const player of roomState.room.players) {
+      const reason = !player.isConnected
+        ? "disconnected"
+        : roomState.loadedPlayerIds.has(player.id)
+          ? null
+          : "loading";
+      if (player.hp <= 0 || !reason) {
+        roomState.waitingSince.delete(player.id);
+        continue;
+      }
+      let since = roomState.waitingSince.get(player.id);
+      if (since?.reason !== reason) {
+        since = { reason, at: now };
+        roomState.waitingSince.set(player.id, since);
+      }
+      waiting.push({
+        playerId: player.id,
+        reason,
+        kickInMs: Math.max(0, since.at + KICK_AFTER_MS[reason] - now),
+      });
     }
-    if (roomState.gameState.phase !== "playing") {
-      this.turnTimerService.cancelTimer(roomId);
-      return;
-    }
-    const connectedCount = roomState.room.players.filter(
-      (p) => p.isConnected && p.hp > 0,
-    ).length;
-    if (connectedCount === 0) {
-      this.turnTimerService.cancelTimer(roomId);
-      this.logger.log(`no connected players in room ${roomId}, timer paused`);
-      return;
-    }
-
-    // No turn limit: the timer only runs while the current player is offline.
-    const current = roomState.room.players.find(
-      (player) => player.id === roomState.gameState?.turn.currentPlayerId,
-    );
-    if (current?.isConnected) {
-      this.turnTimerService.cancelTimer(roomId);
-      return;
-    }
-    this.turnTimerService.startTimer(roomId, DISCONNECT_GRACE_MS, (rid) => {
-      this.handleTurnTimeout(rid);
-    });
+    return waiting;
   }
 
-  private handleTurnTimeout(roomId: RoomId): void {
-    const outcome = this.processTimeout(roomId);
-    if (!outcome) {
-      this.logger.warn("turn timeout ignored for room " + roomId);
-      return;
-    }
-    if (this.onTimeout) {
-      this.onTimeout(roomId, outcome);
-    } else {
-      this.logger.warn(
-        "turn timeout has no gateway callback for room " + roomId,
-      );
-    }
+  markLoaded(roomId: RoomId, playerId: PlayerId): void {
+    this.roomService.getRoom(roomId)?.loadedPlayerIds.add(playerId);
+  }
+
+  markUnloaded(roomId: RoomId, playerId: PlayerId): void {
+    this.roomService.getRoom(roomId)?.loadedPlayerIds.delete(playerId);
+  }
+
+  eliminate(roomId: RoomId, playerId: PlayerId): EliminationResult | null {
+    const roomState = this.roomService.getRoom(roomId);
+    if (!roomState?.gameState || roomState.gameState.phase !== "playing") return null;
+    const target = roomState.room.players.find((player) => player.id === playerId);
+    if (!target || target.hp <= 0) return null;
+    const next = eliminatePlayer(roomState.gameState, roomState.room.players, playerId);
+    const now = Date.now();
+    roomState.gameState = next.state;
+    roomState.room = {
+      ...roomState.room,
+      players: next.players,
+      phase: next.state.phase === "game_end" ? "game_end" : roomState.room.phase,
+      updatedAt: now,
+    };
+    return {
+      actionId: "eliminate-" + now,
+      actorPlayerId: playerId,
+      publicEvents: [
+        { type: "player_eliminated", data: { playerId } },
+        { type: "turn_changed", data: { currentPlayerId: next.state.turn.currentPlayerId } },
+      ],
+      state: next.state,
+      room: roomState.room,
+    };
   }
 }

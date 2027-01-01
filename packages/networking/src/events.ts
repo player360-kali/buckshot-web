@@ -82,6 +82,21 @@ export interface RoomReadyChangedPayload {
   readyPlayerIds: PlayerId[];
 }
 
+export interface WaitingPlayer {
+  playerId: PlayerId;
+  reason: 'loading' | 'disconnected';
+  /** Time left until the host is asked to kick. */
+  kickInMs: number;
+}
+
+export interface GamePresencePayload {
+  waiting: WaitingPlayer[];
+}
+
+export interface GameKickPayload {
+  targetPlayerId: PlayerId;
+}
+
 export interface GameActionPayload {
   actionId: string;
   action: TurnAction;
@@ -166,6 +181,8 @@ export interface ClientToServerEvents {
     ack: (response: AckResponse<void>) => void,
   ) => void;
   'game:action': (payload: GameActionPayload, ack: (response: AckResponse<void>) => void) => void;
+  'game:loaded': () => void;
+  'game:kick': (payload: GameKickPayload, ack: (response: AckResponse<void>) => void) => void;
   'session:resume': (
     payload: SessionResumePayload,
     ack: (response: AckResponse<SessionResumeAckData>) => void,
@@ -185,6 +202,7 @@ export interface ServerToClientEvents {
   'game:state_sync': (payload: GameStateSyncPayload) => void;
   'game:round_started': (payload: GameRoundStartedPayload) => void;
   'game:end': (payload: GameEndPayload) => void;
+  'game:presence': (payload: GamePresencePayload) => void;
   'session:resumed': (payload: SessionResumedPayload) => void;
   'session:kicked': (payload: SessionKickedPayload) => void;
   error: (payload: ErrorPayload) => void;

@@ -66,6 +66,8 @@ export class RoomService {
       gameState: null,
       socketsByPlayerId: new Map(),
       processedActionIds: new Set(),
+      loadedPlayerIds: new Set(),
+      waitingSince: new Map(),
     });
     this.roomsByPin.set(pin, roomId);
     return { room, hostId };
@@ -128,6 +130,23 @@ export class RoomService {
       updatedAt: Date.now(),
     };
     return state.room;
+  }
+
+  /** Hands the host role to another connected player. Returns the new host id. */
+  migrateHost(roomId: RoomId): PlayerId | null {
+    const state = this.roomsById.get(roomId);
+    if (!state) return null;
+    const next = state.room.players.find(
+      (player) => player.isConnected && player.id !== state.room.hostId,
+    );
+    if (!next) return null;
+    state.room = {
+      ...state.room,
+      hostId: next.id,
+      players: state.room.players.map((player) => ({ ...player, isHost: player.id === next.id })),
+      updatedAt: Date.now(),
+    };
+    return next.id;
   }
 
   removePlayer(roomId: RoomId, playerId: PlayerId): RemovePlayerResult | null {

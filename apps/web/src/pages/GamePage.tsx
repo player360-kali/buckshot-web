@@ -31,8 +31,12 @@ import { useGameStore } from "@/stores/game-store";
 import { useRoomStore } from "@/stores/room-store";
 import { useSessionStore } from "@/stores/session-store";
 import { uuid } from "@/lib/uuid";
+import { usePresenceStore } from "@/stores/presence-store";
+import { SceneReady, WaitingOverlay } from "@/components/WaitingOverlay";
 
 const SHELL_REVEAL_MS = 3000;
+/** How long the next event waits for an item animation. Tune to taste. */
+const ITEM_ANIMATION_MS = 1500;
 
 function Sequencer() {
   useAnimationSequencer();
@@ -62,6 +66,12 @@ export default function GamePage() {
   const sessionToken = useSessionStore((state) => state.sessionToken);
   const clearSession = useSessionStore((state) => state.clear);
   const secretEvents = useGameStore((state) => state.secretEvents);
+  // Server events are applied one at a time, each after the previous animation.
+  const eventChain = useRef(Promise.resolve());
+  const [isAnimating, setIsAnimating] = useState(false);
+  const everyoneReady = usePresenceStore((s) => s.waiting?.length === 0);
+  const revealedRoundRef = useRef<number | null>(null);
+  const revealTimerRef = useRef<number | null>(null);
   const [winnerId, setWinnerId] = useState<PlayerId | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -95,16 +105,31 @@ export default function GamePage() {
       if (payload.gameState) setGameState(payload.gameState);
       setPlayerId(payload.you.playerId);
     };
+    const enqueue = (run: () => void | Promise<void>) => {
+      eventChain.current = eventChain.current.then(run).catch(console.error);
+    };
     const onRoundStarted = (payload: GameRoundStartedPayload) => {
       setGameState(payload.state);
       setRoom(payload.room);
       setWinnerId(null);
+      clearSecret();
     };
-    const onActionResult = (payload: GameActionResultPayload) => {
+    const onActionResult = async (payload: GameActionResultPayload) => {
+      setIsAnimating(true);
       // Keep the pre-action room snapshot: the server payload already has
       // consumed items removed from inventory.
       const previousRoom = useGameStore.getState().room;
-      play(mapEventsToSteps(payload.publicEvents));
+      const steps = mapEventsToSteps(payload.publicEvents);
+      play(steps);
+      const isShot = payload.publicEvents.some(
+        (event) => event.type === "shot",
+      );
+      const holdMs = Math.max(
+        steps.reduce((sum, step) => sum + step.duration, 0) * 1000,
+        payload.publicEvents.some((event) => event.type === "item_used")
+          ? ITEM_ANIMATION_MS
+          : 0,
+      );
 
       if (previousRoom) {
         const seatForPlayer = (id: PlayerId): SeatId | null => {
@@ -240,8 +265,11 @@ export default function GamePage() {
         }
       }
 
-      setGameState(payload.state);
-      setRoom(payload.room);
+      const commit = () => {
+        setGameState(payload.state);
+        setRoom(payload.room);
+      };
+      if (!isShot) commit();
 
       for (const event of payload.publicEvents) {
         if (event.type === "shotgun_picked_up") {
@@ -265,7 +293,10 @@ export default function GamePage() {
             if (actorValue === playerId) setShotgunMode("pov");
           }
           setShotgunFiring(true);
-          if (event.data.isSelfShot === true && event.data.shellType === "live") {
+          if (
+            event.data.isSelfShot === true &&
+            event.data.shellType === "live"
+          ) {
             flashHit(0.7, 400);
           }
           if (shotgunResetTimerRef.current !== null) {
@@ -297,6 +328,10 @@ export default function GamePage() {
           playSound(GAME_SOUNDS.rack);
         }
       }
+
+      await new Promise((resolve) => window.setTimeout(resolve, holdMs));
+      if (isShot) commit();
+      setIsAnimating(false);
     };
     const onSecret = (payload: GameSecretPayload) =>
       payload.events.forEach(addSecret);
@@ -312,11 +347,18 @@ export default function GamePage() {
       setPlayerId(payload.you.playerId);
     };
 
+    const queuedRoundStarted = (payload: GameRoundStartedPayload) =>
+      enqueue(() => onRoundStarted(payload));
+    const queuedActionResult = (payload: GameActionResultPayload) =>
+      enqueue(() => onActionResult(payload));
+    const queuedGameEnd = (payload: GameEndPayload) =>
+      enqueue(() => onGameEnd(payload));
+
     socket.on("room:state", onRoomState);
-    socket.on("game:round_started", onRoundStarted);
-    socket.on("game:action_result", onActionResult);
+    socket.on("game:round_started", queuedRoundStarted);
+    socket.on("game:action_result", queuedActionResult);
     socket.on("game:secret", onSecret);
-    socket.on("game:end", onGameEnd);
+    socket.on("game:end", queuedGameEnd);
     socket.on("game:state_sync", onStateSync);
 
     if (!socket.connected) {
@@ -332,14 +374,15 @@ export default function GamePage() {
 
     return () => {
       socket.off("room:state", onRoomState);
-      socket.off("game:round_started", onRoundStarted);
-      socket.off("game:action_result", onActionResult);
+      socket.off("game:round_started", queuedRoundStarted);
+      socket.off("game:action_result", queuedActionResult);
       socket.off("game:secret", onSecret);
-      socket.off("game:end", onGameEnd);
+      socket.off("game:end", queuedGameEnd);
       socket.off("game:state_sync", onStateSync);
     };
   }, [
     addSecret,
+    clearSecret,
     play,
     playerId,
     sessionToken,
@@ -385,16 +428,19 @@ export default function GamePage() {
 
   useEffect(() => {
     if (roundNumber === undefined || gameState?.phase !== "playing") return;
+    if (!everyoneReady || revealedRoundRef.current === roundNumber) return;
+    revealedRoundRef.current = roundNumber;
     setShellMachineOpen(true);
     setBriefcaseOpen(true);
     setTableStep(0);
     previousCurrentSeatRef.current = currentSeatRef.current;
-    const timer = window.setTimeout(() => {
+    if (revealTimerRef.current !== null)
+      window.clearTimeout(revealTimerRef.current);
+    revealTimerRef.current = window.setTimeout(() => {
       setShellMachineOpen(false);
       setBriefcaseOpen(false);
     }, SHELL_REVEAL_MS);
-    return () => window.clearTimeout(timer);
-  }, [gameState?.phase, roundNumber]);
+  }, [everyoneReady, gameState?.phase, roundNumber]);
 
   useEffect(() => {
     const previousSeat = previousCurrentSeatRef.current;
@@ -447,7 +493,8 @@ export default function GamePage() {
     gameState && playerId && gameState.turn.currentPlayerId === playerId,
   );
   const isPlaying = gameState?.phase === "playing";
-  const canAct = !isSending && isMyTurn && isPlaying;
+  const canAct =
+    !isSending && !isAnimating && everyoneReady && isMyTurn && isPlaying;
 
   useEffect(() => {
     if (!isPlaying || !isMyTurn) {
@@ -464,8 +511,10 @@ export default function GamePage() {
 
   useEffect(
     () => () => {
-      if (hitFlashTimerRef.current !== null) window.clearTimeout(hitFlashTimerRef.current);
-      if (shotgunResetTimerRef.current !== null) window.clearTimeout(shotgunResetTimerRef.current);
+      if (hitFlashTimerRef.current !== null)
+        window.clearTimeout(hitFlashTimerRef.current);
+      if (shotgunResetTimerRef.current !== null)
+        window.clearTimeout(shotgunResetTimerRef.current);
     },
     [],
   );
@@ -510,7 +559,8 @@ export default function GamePage() {
       return;
     }
     const targetIndex = room.players.findIndex(
-      (_, index) => seatForPlayerIndex(index, room.players.length) === targetSeat,
+      (_, index) =>
+        seatForPlayerIndex(index, room.players.length) === targetSeat,
     );
     const target = targetIndex >= 0 ? room.players[targetIndex] : undefined;
     if (!target || target.hp <= 0) return;
@@ -642,6 +692,7 @@ export default function GamePage() {
         secretEvents: [],
       });
       useAnimationQueue.getState().clear();
+      usePresenceStore.setState({ waiting: null });
       navigate("/");
     });
   };
@@ -700,6 +751,7 @@ export default function GamePage() {
             onAimChange={setAimTargetSeat}
             onShoot={handleConfirmShot}
           />
+          <SceneReady />
         </Suspense>
         <Sequencer />
       </Canvas>
@@ -728,11 +780,13 @@ export default function GamePage() {
         </button>
       )}
 
+      {room && !winnerId && <WaitingOverlay room={room} playerId={playerId} />}
+
       {!winnerId && (
         <button
           type="button"
           onClick={leaveGame}
-          className="absolute bottom-3 right-3 z-20 rounded-lg border border-white/20 bg-black/70 px-4 py-2 text-sm font-semibold backdrop-blur hover:bg-white/10"
+          className="absolute bottom-3 right-3 z-40 rounded-lg border border-white/20 bg-black/70 px-4 py-2 text-sm font-semibold backdrop-blur hover:bg-white/10"
         >
           Leave
         </button>

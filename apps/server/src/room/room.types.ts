@@ -8,4 +8,7 @@ export interface RoomState {
   socketsByPlayerId: Map<PlayerId, string>;
   /** Idempotency keys for game:action; cleared on round transitions. */
   processedActionIds: Set<string>;
+  /** Players whose client has finished loading the 3D scene. */
+  loadedPlayerIds: Set<PlayerId>;
+  waitingSince: Map<PlayerId, { reason: 'loading' | 'disconnected'; at: number }>;
 }

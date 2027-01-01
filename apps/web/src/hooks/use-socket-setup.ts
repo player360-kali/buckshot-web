@@ -1,10 +1,9 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import type {
-  GameActionResultPayload,
   GameEndPayload,
   GameRoundStartedPayload,
-  GameSecretPayload,
+  GamePresencePayload,
   GameStateSyncPayload,
   RoomConfigUpdatedPayload,
   RoomHostChangedPayload,
@@ -15,6 +14,7 @@ import type {
   SessionResumedPayload,
 } from "@buckshot/networking";
 import { socket } from "@/lib/socket";
+import { usePresenceStore } from "@/stores/presence-store";
 import { useGameStore } from "@/stores/game-store";
 import { useRoomStore } from "@/stores/room-store";
 import { useSessionStore } from "@/stores/session-store";
@@ -83,22 +83,17 @@ export function useSocketSetup(): void {
     const onReadyChanged = (payload: RoomReadyChangedPayload) => {
       useRoomStore.getState().setReadyPlayerIds(payload.readyPlayerIds);
     };
+    // Game state for these events is applied in order by GamePage.
     const onRoundStarted = (payload: GameRoundStartedPayload) => {
-      useGameStore.getState().setGameState(payload.state);
-      useGameStore.getState().setRoom(payload.room);
       useRoomStore.getState().setRoom(payload.room);
       useRoomStore.getState().setReadyPlayerIds(payload.readyPlayerIds);
       navigate("/game");
     };
-    const onActionResult = (payload: GameActionResultPayload) => {
-      useGameStore.getState().setGameState(payload.state);
-      useGameStore.getState().setRoom(payload.room);
-      useRoomStore.getState().setRoom(payload.room);
-    };
-    const onSecret = (payload: GameSecretPayload) => {
-      payload.events.forEach((event) =>
-        useGameStore.getState().addSecret(event),
-      );
+    const onPresence = (payload: GamePresencePayload) => {
+      const now = Date.now();
+      usePresenceStore.setState({
+        waiting: payload.waiting.map((w) => ({ ...w, kickAt: now + w.kickInMs })),
+      });
     };
     const onStateSync = (payload: GameStateSyncPayload) => {
       useGameStore.getState().setGameState(payload.state);
@@ -110,10 +105,7 @@ export function useSocketSetup(): void {
       navigate("/game");
     };
     const onGameEnd = (payload: GameEndPayload) => {
-      useGameStore.getState().setGameState(payload.state);
-      useGameStore.getState().setRoom(payload.room);
       useRoomStore.getState().setRoom(payload.room);
-      navigate("/game");
     };
     const onSessionResumed = (payload: SessionResumedPayload) => {
       useGameStore.getState().setGameState(payload.state);
@@ -125,6 +117,7 @@ export function useSocketSetup(): void {
       navigate("/game");
     };
     const onSessionKicked = () => {
+      usePresenceStore.setState({ waiting: null });
       useSessionStore.getState().clear();
       useRoomStore.getState().clear();
       useGameStore.setState({
@@ -147,10 +140,9 @@ export function useSocketSetup(): void {
     socket.on("room:config_updated", onConfigUpdated);
     socket.on("room:ready_changed", onReadyChanged);
     socket.on("game:round_started", onRoundStarted);
-    socket.on("game:action_result", onActionResult);
-    socket.on("game:secret", onSecret);
     socket.on("game:state_sync", onStateSync);
     socket.on("game:end", onGameEnd);
+    socket.on("game:presence", onPresence);
     socket.on("session:resumed", onSessionResumed);
     socket.on("session:kicked", onSessionKicked);
     socket.on("error", onError);
@@ -165,10 +157,9 @@ export function useSocketSetup(): void {
       socket.off("room:config_updated", onConfigUpdated);
       socket.off("room:ready_changed", onReadyChanged);
       socket.off("game:round_started", onRoundStarted);
-      socket.off("game:action_result", onActionResult);
-      socket.off("game:secret", onSecret);
       socket.off("game:state_sync", onStateSync);
       socket.off("game:end", onGameEnd);
+      socket.off("game:presence", onPresence);
       socket.off("session:resumed", onSessionResumed);
       socket.off("session:kicked", onSessionKicked);
       socket.off("error", onError);

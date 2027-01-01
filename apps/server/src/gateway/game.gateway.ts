@@ -10,11 +10,12 @@ import type {
   OnGatewayConnection,
   OnGatewayDisconnect,
 } from "@nestjs/websockets";
-import type { GameState, RoomConfig, RoomId } from "@buckshot/types";
+import type { GameState, PlayerId, RoomConfig, RoomId } from "@buckshot/types";
 import { toPublicState } from "@buckshot/game-core";
 import {
   fail,
   GameActionPayloadSchema,
+  GameKickPayloadSchema,
   ok,
   RoomCreatePayloadSchema,
   RoomJoinPayloadSchema,
@@ -62,18 +63,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly roomService: RoomService,
     private readonly sessionService: SessionService,
     private readonly gameService: GameService,
-  ) {
-    this.gameService.onTimeout = (roomId, result) => {
-      const payload: GameActionResultPayload = {
-        actionId: result.actionId,
-        actorPlayerId: result.actorPlayerId,
-        publicEvents: result.publicEvents,
-        state: result.newState,
-        room: result.newRoom,
-      };
-      this.broadcastToRoom(roomId, "game:action_result", payload);
-    };
-  }
+  ) {}
 
   handleConnection(socket: TypedServerSocket): void {
     this.logger.log(`connected: ${socket.id}`);
@@ -90,7 +80,8 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (phase === "playing" || phase === "starting") {
       const room = this.roomService.setConnected(roomId, playerId, false);
       if (!room) return;
-      this.gameService.refreshTimer(roomId);
+      this.gameService.markUnloaded(roomId, playerId);
+      if (room.hostId === playerId) this.migrateHost(roomId);
       this.broadcastToRoom(roomId, "room:player_left", {
         playerId,
         reason: "client_disconnect",
@@ -99,6 +90,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
           ...(this.roomService.getRoom(roomId)?.readyPlayerIds ?? []),
         ],
       });
+      this.broadcastPresence(roomId);
       return;
     }
 
@@ -246,37 +238,11 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const roomState = this.roomService.getRoom(roomId);
     const phase = roomState?.room.phase ?? "lobby";
     if (phase === "playing" || phase === "starting") {
-      this.roomService.detachSocket(roomId, playerId);
-      const room = this.roomService.setConnected(roomId, playerId, false);
-      if (
-        roomState?.gameState?.phase === "playing" &&
-        roomState.gameState.turn.currentPlayerId === playerId
-      ) {
-        const result = this.gameService.forceSkipCurrentPlayer(roomId);
-        if (result) {
-          this.broadcastToRoom(roomId, "game:action_result", {
-            actionId: result.actionId,
-            actorPlayerId: result.actorPlayerId,
-            publicEvents: result.publicEvents,
-            state: result.newState,
-            room: result.newRoom,
-          });
-        }
-      }
-      socket.leave(roomId);
+      this.removeFromGame(roomId, playerId, "left the game");
       delete socket.data.playerId;
       delete socket.data.roomId;
       delete socket.data.sessionToken;
-      if (room) {
-        this.broadcastToRoom(roomId, "room:player_left", {
-          playerId,
-          reason: "client_disconnect",
-          room,
-          readyPlayerIds: [
-            ...(this.roomService.getRoom(roomId)?.readyPlayerIds ?? []),
-          ],
-        });
-      }
+      socket.leave(roomId);
       return ok(undefined);
     }
 
@@ -392,6 +358,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       readyPlayerIds,
     };
     this.broadcastToRoom(roomId, "game:round_started", startedPayload);
+    this.broadcastPresence(roomId);
     return ok(undefined);
   }
 
@@ -462,9 +429,75 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         };
         this.broadcastToRoom(roomId, "game:end", gameEndPayload);
       }
-      this.gameService.clearTimer(roomId);
     }
     return ok(undefined);
+  }
+
+  @SubscribeMessage("game:loaded")
+  handleGameLoaded(@ConnectedSocket() socket: TypedServerSocket): void {
+    const { roomId, playerId } = socket.data;
+    if (!roomId || !playerId) return;
+    this.gameService.markLoaded(roomId, playerId);
+    this.broadcastPresence(roomId);
+  }
+
+  @SubscribeMessage("game:kick")
+  handleKick(
+    @ConnectedSocket() socket: TypedServerSocket,
+    @MessageBody() payload: unknown,
+  ): AckResponse<void> {
+    const parsed = GameKickPayloadSchema.safeParse(payload);
+    if (!parsed.success) return fail("invalid_payload", parsed.error.message);
+    const { roomId, playerId } = socket.data;
+    if (!roomId || !playerId) return fail("invalid_session");
+    const state = this.roomService.getRoom(roomId);
+    if (state?.room.hostId !== playerId) return fail("not_host");
+    const targetId = parsed.data.targetPlayerId as PlayerId;
+    if (targetId === playerId) return fail("invalid_target");
+    // A waiting player gets the grace period; an idle, connected one does not.
+    const waiting = this.gameService.getWaiting(roomId).find((w) => w.playerId === targetId);
+    if (waiting && waiting.kickInMs > 0) return fail("kick_too_early");
+    return this.removeFromGame(roomId, targetId, "kicked by host")
+      ? ok(undefined)
+      : fail("invalid_target");
+  }
+
+  private removeFromGame(roomId: RoomId, playerId: PlayerId, reason: string): boolean {
+    const result = this.gameService.eliminate(roomId, playerId);
+    if (!result) return false;
+    const socketId = this.roomService.getSocketsForRoom(roomId)?.get(playerId);
+    const target = socketId ? this.server.sockets.sockets.get(socketId) : undefined;
+    this.roomService.detachSocket(roomId, playerId);
+    this.roomService.setConnected(roomId, playerId, false);
+    this.sessionService.removeByPlayer(playerId);
+    if (target) {
+      target.emit("session:kicked", { reason });
+      target.leave(roomId);
+      delete target.data.playerId;
+      delete target.data.roomId;
+      delete target.data.sessionToken;
+    }
+    if (this.roomService.getRoom(roomId)?.room.hostId === playerId) this.migrateHost(roomId);
+    const room = this.roomService.getRoom(roomId)!.room;
+    this.broadcastToRoom(roomId, "game:action_result", { ...result, room });
+    const winner = room.players.find((player) => player.hp > 0);
+    if (result.state.phase === "game_end" && winner) {
+      this.broadcastToRoom(roomId, "game:end", { winnerId: winner.id, state: result.state, room });
+    }
+    this.broadcastPresence(roomId);
+    return true;
+  }
+
+  private migrateHost(roomId: RoomId): void {
+    const newHostId = this.roomService.migrateHost(roomId);
+    const room = this.roomService.getRoom(roomId)?.room;
+    if (newHostId && room) this.broadcastToRoom(roomId, "room:host_changed", { newHostId, room });
+  }
+
+  private broadcastPresence(roomId: RoomId): void {
+    this.broadcastToRoom(roomId, "game:presence", {
+      waiting: this.gameService.getWaiting(roomId),
+    });
   }
 
   @SubscribeMessage("session:resume")
@@ -500,7 +533,6 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.server.sockets.sockets.get(oldSocketId)?.disconnect(true);
     }
     if (!room) return fail("room_not_found");
-    this.gameService.refreshTimer(session.roomId);
     socket.emit("room:state", {
       room,
       gameState: roomState.gameState && toPublicState(roomState.gameState),
@@ -521,6 +553,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
         },
       });
     }
+    this.broadcastPresence(session.roomId);
     return ok({
       playerId: session.playerId,
       roomId: session.roomId,

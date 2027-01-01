@@ -11,7 +11,7 @@ import { getItemDefinition } from "./item-definitions";
 import { dispatchItem } from "./item-effects";
 import { applyShot } from "./shoot";
 import { advanceTurnWithSkips } from "./turn";
-import { resolveShellConfig, loadShells } from "./shells";
+import { countShellTypes, resolveShellConfig, loadShells } from "./shells";
 
 export interface ApplyTurnActionInput {
   state: GameState;
@@ -53,6 +53,7 @@ function reloadIfExhausted(
       round: {
         ...state.round,
         shells: loaded.shells,
+        loaded: countShellTypes(loaded.shells),
         currentShellIndex: 0,
         ejectedShells: [],
       },

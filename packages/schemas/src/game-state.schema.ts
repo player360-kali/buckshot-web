@@ -20,6 +20,7 @@ export const TurnStateSchema: z.ZodType<TurnState> = z.object({
 export const RoundStateSchema: z.ZodType<RoundState> = z.object({
   roundNumber: z.number().int().positive(),
   shells: z.array(ShellSchema),
+  loaded: z.object({ live: z.number().int().nonnegative(), blank: z.number().int().nonnegative() }),
   currentShellIndex: z.number().int().nonnegative(),
   ejectedShells: z.array(ShellSchema),
   startedAt: z.number().int().nonnegative(),

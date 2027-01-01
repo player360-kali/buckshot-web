@@ -10,7 +10,8 @@ import type {
   OnGatewayConnection,
   OnGatewayDisconnect,
 } from "@nestjs/websockets";
-import type { RoomConfig, RoomId } from "@buckshot/types";
+import type { GameState, RoomConfig, RoomId } from "@buckshot/types";
+import { toPublicState } from "@buckshot/game-core";
 import {
   fail,
   GameActionPayloadSchema,
@@ -89,21 +90,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (phase === "playing" || phase === "starting") {
       const room = this.roomService.setConnected(roomId, playerId, false);
       if (!room) return;
-      if (
-        roomState?.gameState?.phase === "playing" &&
-        roomState.gameState.turn.currentPlayerId === playerId
-      ) {
-        const result = this.gameService.forceSkipCurrentPlayer(roomId);
-        if (result) {
-          this.broadcastToRoom(roomId, "game:action_result", {
-            actionId: result.actionId,
-            actorPlayerId: result.actorPlayerId,
-            publicEvents: result.publicEvents,
-            state: result.newState,
-            room: result.newRoom,
-          });
-        }
-      }
+      this.gameService.refreshTimer(roomId);
       this.broadcastToRoom(roomId, "room:player_left", {
         playerId,
         reason: "client_disconnect",
@@ -390,7 +377,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       const recipient = this.server.sockets.sockets.get(socketId);
       recipient?.emit("room:state", {
         room: started.room,
-        gameState: started.state,
+        gameState: toPublicState(started.state),
         readyPlayerIds,
         you: {
           playerId: recipientId,
@@ -513,9 +500,10 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.server.sockets.sockets.get(oldSocketId)?.disconnect(true);
     }
     if (!room) return fail("room_not_found");
+    this.gameService.refreshTimer(session.roomId);
     socket.emit("room:state", {
       room,
-      gameState: roomState.gameState,
+      gameState: roomState.gameState && toPublicState(roomState.gameState),
       readyPlayerIds: [...roomState.readyPlayerIds],
       you: {
         playerId: session.playerId,
@@ -524,7 +512,7 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
     if (roomState.gameState) {
       socket.emit("game:state_sync", {
-        state: roomState.gameState,
+        state: toPublicState(roomState.gameState),
         room,
         readyPlayerIds: [...roomState.readyPlayerIds],
         you: {
@@ -548,12 +536,16 @@ export class GameGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ): void {
     const sockets = this.roomService.getSocketsForRoom(roomId);
     if (!sockets) return;
+    const safe =
+      payload && typeof payload === "object" && "state" in payload
+        ? { ...payload, state: toPublicState(payload.state as GameState) }
+        : payload;
     for (const socketId of sockets.values()) {
       if (socketId === exceptSocketId) continue;
       const target = this.server.sockets.sockets.get(socketId);
       if (!target) continue;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (target.emit as any)(event, payload);
+      (target.emit as any)(event, safe);
     }
   }
 }

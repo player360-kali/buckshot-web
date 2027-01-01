@@ -32,6 +32,8 @@ import { useRoomStore } from "@/stores/room-store";
 import { useSessionStore } from "@/stores/session-store";
 import { uuid } from "@/lib/uuid";
 
+const SHELL_REVEAL_MS = 3000;
+
 function Sequencer() {
   useAnimationSequencer();
   return null;
@@ -390,7 +392,7 @@ export default function GamePage() {
     const timer = window.setTimeout(() => {
       setShellMachineOpen(false);
       setBriefcaseOpen(false);
-    }, 2000);
+    }, SHELL_REVEAL_MS);
     return () => window.clearTimeout(timer);
   }, [gameState?.phase, roundNumber]);
 

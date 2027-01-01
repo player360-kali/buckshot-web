@@ -20,6 +20,8 @@ export interface TurnState {
 export interface RoundState {
   roundNumber: number;
   shells: Shell[];
+  /** Composition at load time. Public: never changes mid-load. */
+  loaded: { live: number; blank: number };
   currentShellIndex: number;
   ejectedShells: Shell[];
   startedAt: number;

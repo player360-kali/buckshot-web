@@ -14,7 +14,7 @@ async function bootstrap() {
 
   app.setGlobalPrefix("api");
 
-  app.useWebSocketAdapter(new CustomIoAdapter(app));
+  app.useWebSocketAdapter(new CustomIoAdapter(app.getHttpServer()));
 
   app.enableCors({
     origin: env.CORS_ORIGIN.split(",").map((s) => s.trim()),

@@ -1,4 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { randomInt } from "node:crypto";
 import {
   DEFAULT_GAME_CONFIG,
   type GameConfig,
@@ -46,6 +47,8 @@ export interface TimeoutResult {
   newRoom: Room;
 }
 
+const DISCONNECT_GRACE_MS = 30_000;
+
 @Injectable()
 export class GameService {
   private readonly logger = new Logger(GameService.name);
@@ -64,15 +67,17 @@ export class GameService {
       return { state: roomState.gameState, room: roomState.room };
 
     const now = Date.now();
+    const requested = roomState.room.config.firstPlayerId;
     const firstPlayerId =
-      roomState.room.config.firstPlayerId ?? roomState.room.hostId;
+      roomState.room.players.find((player) => player.id === requested)?.id ??
+      roomState.room.hostId;
     const { state, players } = createGameState({
       roomId,
       config: roomState.room.config,
       gameConfig: this.gameConfig,
       players: roomState.room.players,
       firstPlayerId,
-      seed: now,
+      seed: randomInt(0, 2 ** 31),
       now,
     });
     roomState.gameState = state;
@@ -208,6 +213,10 @@ export class GameService {
     return this.processTimeout(roomId);
   }
 
+  refreshTimer(roomId: RoomId): void {
+    this.resetTurnTimer(roomId);
+  }
+
   clearTimer(roomId: RoomId): void {
     this.turnTimerService.cancelTimer(roomId);
   }
@@ -231,8 +240,15 @@ export class GameService {
       return;
     }
 
-    const durationMs = roomState.room.config.turnTimeoutMs;
-    this.turnTimerService.startTimer(roomId, durationMs, (rid) => {
+    // No turn limit: the timer only runs while the current player is offline.
+    const current = roomState.room.players.find(
+      (player) => player.id === roomState.gameState?.turn.currentPlayerId,
+    );
+    if (current?.isConnected) {
+      this.turnTimerService.cancelTimer(roomId);
+      return;
+    }
+    this.turnTimerService.startTimer(roomId, DISCONNECT_GRACE_MS, (rid) => {
       this.handleTurnTimeout(rid);
     });
   }

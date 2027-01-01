@@ -6,10 +6,14 @@ import { usePresenceStore, type Waiting } from "@/stores/presence-store";
 
 /** Rendered inside <Suspense>: mounts only once the scene assets are loaded. */
 export function SceneReady() {
+  // Models have their own <Suspense>, so also wait until the loader goes quiet.
+  const busy = useProgress((s) => s.active);
   useEffect(() => {
-    usePresenceStore.setState({ sceneReady: true });
-    return () => usePresenceStore.setState({ sceneReady: false });
-  }, []);
+    if (busy) return;
+    const timer = window.setTimeout(() => usePresenceStore.setState({ sceneReady: true }), 500);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
+  useEffect(() => () => usePresenceStore.setState({ sceneReady: false }), []);
   return null;
 }
 

@@ -31,6 +31,7 @@ import { useGameStore } from "@/stores/game-store";
 import { useRoomStore } from "@/stores/room-store";
 import { useSessionStore } from "@/stores/session-store";
 import { uuid } from "@/lib/uuid";
+import { useAssetStore } from "@/lib/assets";
 import { usePresenceStore } from "@/stores/presence-store";
 import { SceneReady, WaitingOverlay } from "@/components/WaitingOverlay";
 
@@ -72,6 +73,7 @@ export default function GamePage() {
   const everyoneReady = usePresenceStore((s) => s.waiting?.length === 0);
   const revealedRoundRef = useRef<number | null>(null);
   const revealTimerRef = useRef<number | null>(null);
+  const assetsReady = useAssetStore((s) => s.status === "ready");
   const [winnerId, setWinnerId] = useState<PlayerId | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
@@ -716,6 +718,7 @@ export default function GamePage() {
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
         />
+        {assetsReady && (
         <Suspense fallback={null}>
           <GameSceneContent
             povSeat={mySeat}
@@ -753,6 +756,7 @@ export default function GamePage() {
           />
           <SceneReady />
         </Suspense>
+        )}
         <Sequencer />
       </Canvas>
 

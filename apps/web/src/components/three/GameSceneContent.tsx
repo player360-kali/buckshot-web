@@ -13,6 +13,7 @@ import { Table } from "./Table";
 import { HealthCounter } from "./HealthCounter";
 import { PlayerMonitor } from "./PlayerMonitor";
 import { TableLights } from "./TableLights";
+import { TurnOrder } from "./TurnOrder";
 import { Shotgun } from "./Shotgun";
 import { HandAnchor, PovAnchor } from "./ShotgunAnchors";
 import { RotatorArms } from "./RotatorArms";
@@ -37,6 +38,7 @@ export interface GameSceneContentProps {
   players: readonly ScenePlayer[];
   turnDirection?: "cw" | "ccw";
   hasWin?: boolean;
+  roundNumber?: number;
   isShellMachineOpen?: boolean;
   shellTypes?: readonly ShellType[];
   showDebug?: boolean;
@@ -90,6 +92,7 @@ export function GameSceneContent({
   players,
   turnDirection = "cw",
   hasWin = false,
+  roundNumber = 0,
   shellTypes = MVP_SHELL_TYPES,
   showDebug = false,
   showGrid = false,
@@ -126,7 +129,6 @@ export function GameSceneContent({
   const povAnchor = useRef<Object3D>(null);
   const shotgunPovSeat = mySeat ?? povSeat ?? "N";
   const activeSeatSet = new Set(players.map((p) => p.seat));
-  const turnProp: "left" | "right" = turnDirection === "ccw" ? "left" : "right";
   const inventoriesBySeat: Partial<Record<SeatId, readonly (Item | null)[]>> =
     inventories ??
     (mySeat && inventories ? { [mySeat]: inventories[mySeat] } : {});
@@ -180,8 +182,13 @@ export function GameSceneContent({
         </Table>
 
         <TableLights
-          turn={turnProp}
           currentSeat={currentSeat ?? "N"}
+          roundNumber={roundNumber}
+          hasWin={hasWin}
+        />
+        <TurnOrder
+          direction={turnDirection === "ccw" ? -1 : 1}
+          roundNumber={roundNumber}
           hasWin={hasWin}
         />
 

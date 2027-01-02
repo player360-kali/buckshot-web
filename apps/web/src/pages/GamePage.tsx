@@ -228,6 +228,7 @@ export default function GamePage() {
               tableStep={tableStep}
               turnDirection={gameState?.turn.direction === -1 ? "ccw" : "cw"}
               hasWin={winnerId !== null}
+              roundNumber={gameState?.round.roundNumber ?? 0}
               isShellMachineOpen={shellMachineOpen}
               isBriefcaseOpen={briefcaseOpen}
               shellTypes={

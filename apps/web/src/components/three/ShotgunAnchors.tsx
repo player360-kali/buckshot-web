@@ -25,7 +25,8 @@ interface AnchorProps {
 export function HandAnchor({
   anchorRef,
   seat,
-}: AnchorProps & { seat: SeatId }) {
+  aimAt,
+}: AnchorProps & { seat: SeatId; aimAt: SeatId | null }) {
   const [x, y, z] = SEATS[seat].position;
   const toCenter = new Vector3(-x, 0, -z).normalize();
   const position = new Vector3(x, y + HELD.height, z).addScaledVector(
@@ -33,8 +34,18 @@ export function HandAnchor({
     HELD.towardCenter,
   );
 
+  // Facing: table centre by default, the target while shooting, and back
+  // at the holder for a self shot.
+  const direction = toCenter.clone();
+  if (aimAt === seat) direction.negate();
+  else if (aimAt) {
+    const [tx, , tz] = SEATS[aimAt].position;
+    direction.set(tx - x, 0, tz - z);
+  }
+  const yaw = Math.atan2(direction.z, -direction.x);
+
   return (
-    <group position={position} rotation={[0, Math.atan2(-z, x), 0]}>
+    <group position={position} rotation={[0, yaw, 0]}>
       <group ref={anchorRef} rotation={HELD_ROTATION} scale={SCENE_SCALE} />
     </group>
   );

@@ -47,7 +47,7 @@ export default function DevPreviewPage() {
   const device = useDevice();
   const quality = useQuality();
   const [mode, setMode] = useState<Mode>("scene");
-  const [selectedPath, setSelectedPath] = useState<string>(MODELS.shotgun);
+  const [selectedPath, setSelectedPath] = useState<string>(MODELS.shotgunBase);
   const [selectedClipModel, setSelectedClipModel] =
     useState<ClipModelKey>("shotgun");
   const [selectedClip, setSelectedClip] = useState<string | null>(null);

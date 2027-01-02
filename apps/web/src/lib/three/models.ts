@@ -1,11 +1,9 @@
 export const MODELS = {
   // Shotgun (statik)
-  shotgun: "/models/shotgun/main.glb",
-  tabletopShotgun: "/models/shotgun/tabletop_shotgun.glb",
-  shotgunWithHands: "/models/shotgun/with_hands.glb",
-  shotgunBase: "/models/shotgun/base.glb",
-  shotgunShell: "/models/shotgun/single_shell.glb",
-  shotgunShellsBatch: "/models/shotgun/shells_batch.glb",
+  shotgunBase: "/models/shotgun/shotgun_base.glb",
+  shotgunCutSegment: "/models/shotgun/shotgun_cut_segment.glb",
+  shotgunForsetock: "/models/shotgun/shotgun_forestock.glb",
+  shotgunWindow: "/models/shotgun/shotgun_window.glb",
 
   briefcase: "/models/items/briefcase.glb",
   briefcaseLid: "/models/items/briefcase_lid.glb",
@@ -55,7 +53,6 @@ export const MODELS = {
 
   // Tabletop
   healthCounter: "/models/tabletop/health_counter.glb",
-  shellMachine: "/models/tabletop/shell_machine.glb",
   briefcaseMachine: "/models/tabletop/briefcase_machine.glb",
   turnOrder: "/models/tabletop/turn_order.glb",
   winnerLight: "/models/tabletop/winner_light.glb",

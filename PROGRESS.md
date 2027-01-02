@@ -12,7 +12,7 @@
 1. Stage 7 ni haqiqiy modellar bilan dev/game sahifada sinash (qurol va arm pozitsiyalari)
 2. Props'larni tozalash (`shotgunLocked`/`isShotgunLocked` takrori, ishlatilmagan `isBriefcaseOpen`)
 3. PC va mobile boshqaruvi, aim sync (socket event), 3D "You"
-4. Animatsiyalar: pick up, drop, aim, shoot self, shoot target, reload
+4. Animatsiyalar: pick up, drop, aim, shot (qo'shildi, sinovda); reload qoldi
 5. Kamera focus/zoom va DevPreview sozlash paneli (DevPreviewPage'ni bo'lish)
 6. Shell machine, 9 ta item
 7. Keyin: split screen, public room, LAN ro'yxati, release (asset manbalari, LICENSE)

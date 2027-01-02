@@ -1,21 +1,21 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
 import { Euler, Object3D, Quaternion, Vector3, type Group } from "three";
-import { MODELS } from "@/lib/three/models";
 import { CAMERA_POV } from "@/lib/three/cameras";
 import { SCENE_SCALE, SEATS, type SeatId } from "@/lib/three/layout";
-import { MuzzleFlash } from "./MuzzleFlash";
 
-export interface TabletopShotgunProps {
-  mode: "on-table" | "pov";
+export type ShotgunPlacement = "on-table" | "pov" | "held";
+
+export interface ShotgunMotionOptions {
+  mode: ShotgunPlacement;
   locked: boolean;
   povSeat: SeatId;
+  /** Seat of the opponent holding the gun, used when mode is "held". */
+  holderSeat?: SeatId | undefined;
   tableStep: number;
   aimAt?: SeatId | null;
   firing?: boolean;
   onArrival?: (() => void) | undefined;
-  onClick?: (() => void) | undefined;
 }
 
 const MOVE_MS = 500;
@@ -24,6 +24,8 @@ const LOCK_MS = 400;
 const AIM_MS = 180;
 const LOCKED_Z = -Math.PI / 2;
 const POV_SCALE = 0.05;
+/** Gun in an opponent's hands, relative to their seat. Tune to taste. */
+const HELD = { towardCenter: 0.45, height: 0.15, scale: SCENE_SCALE };
 
 interface RotationMove {
   from: Quaternion;
@@ -36,21 +38,19 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
-export function TabletopShotgun({
+export function useShotgunMotion({
   mode,
   locked,
   povSeat,
+  holderSeat,
   tableStep,
   aimAt = null,
   firing = false,
   onArrival,
-  onClick,
-}: TabletopShotgunProps) {
-  // One mounted primitive uses the cached tabletop_shotgun.glb scene directly.
-  const { scene } = useGLTF(MODELS.shotgunBase);
+}: ShotgunMotionOptions) {
   const groupRef = useRef<Group>(null);
   const previousRef = useRef<{
-    mode: "on-table" | "pov";
+    mode: ShotgunPlacement;
     tableStep: number;
     locked: boolean;
     aimAt: SeatId | null;
@@ -86,14 +86,33 @@ export function TabletopShotgun({
       .add(new Vector3(0, -0.16, 0));
   }, [povSeat]);
   const tableRotationY = Math.PI + tableStep * (Math.PI / 2);
-  const tablePosition = useMemo(() => new Vector3(0, 0, 0), []);
-  const modePosition = mode === "pov" ? povPosition : tablePosition;
-  const modeScale = mode === "pov" ? POV_SCALE : SCENE_SCALE;
+  const tablePosition = useMemo(() => new Vector3(0, 0.1, 0), []);
+  const heldPosition = useMemo(() => {
+    const [x, y, z] = SEATS[holderSeat ?? povSeat].position;
+    const toCenter = new Vector3(-x, 0, -z).normalize();
+    return new Vector3(x, y + HELD.height, z).addScaledVector(
+      toCenter,
+      HELD.towardCenter,
+    );
+  }, [holderSeat, povSeat]);
+  const modePosition =
+    mode === "pov"
+      ? povPosition
+      : mode === "held"
+        ? heldPosition
+        : tablePosition;
+  const modeScale =
+    mode === "pov" ? POV_SCALE : mode === "held" ? HELD.scale : SCENE_SCALE;
   const targetQuaternion = useMemo(() => {
     if (mode === "on-table") {
       return new Quaternion().setFromEuler(
         new Euler(0, tableRotationY, locked ? LOCKED_Z : 0),
       );
+    }
+    if (mode === "held") {
+      // The model's muzzle is on -X: turn it toward the table centre.
+      const { x, z } = heldPosition;
+      return new Quaternion().setFromEuler(new Euler(0, Math.atan2(-z, x), 0));
     }
     const camera = CAMERA_POV[povSeat];
     const aimPosition = aimAt ? SEATS[aimAt].position : camera.target;
@@ -105,7 +124,7 @@ export function TabletopShotgun({
       aimPosition[2],
     );
     return orientation.quaternion.clone();
-  }, [aimAt, locked, mode, povPosition, povSeat, tableRotationY]);
+  }, [aimAt, heldPosition, locked, mode, povPosition, povSeat, tableRotationY]);
 
   useEffect(() => {
     const group = groupRef.current;
@@ -216,21 +235,5 @@ export function TabletopShotgun({
     }
   });
 
-  return (
-    <group
-      ref={groupRef}
-      position={modePosition}
-      scale={modeScale}
-      onPointerDown={(event) => {
-        if (mode !== "on-table" || !onClick || event.button !== 0) return;
-        event.stopPropagation();
-        onClick();
-      }}
-    >
-      <primitive object={scene} />
-      <MuzzleFlash position={[-5.2, 0, 0]} force={firing} />
-    </group>
-  );
+  return { groupRef, position: modePosition, scale: modeScale };
 }
-
-useGLTF.preload(MODELS.shotgunBase);

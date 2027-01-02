@@ -12,7 +12,7 @@ import { Table } from "./Table";
 import { HealthCounter } from "./HealthCounter";
 import { PlayerMonitor } from "./PlayerMonitor";
 import { TableLights } from "./TableLights";
-import { TabletopShotgun } from "./TabletopShotgun";
+import { Shotgun } from "./Shotgun";
 import type { Item, ItemType, ShellType } from "@buckshot/types";
 import { CharacterHead } from "./CharacterHead";
 import { AimController } from "./AimController";
@@ -54,6 +54,9 @@ export interface GameSceneContentProps {
   shotgunLocked?: boolean;
   shotgunAimAt?: SeatId | null;
   shotgunFiring?: boolean;
+  /** Seat of an opponent who has picked the gun up. */
+  shotgunHolderSeat?: SeatId | undefined;
+  sawActive?: boolean;
   onShotgunClick?: (() => void) | undefined;
   onShotgunPickupComplete?: (() => void) | undefined;
   isAiming?: boolean;
@@ -98,6 +101,8 @@ export function GameSceneContent({
   shotgunLocked,
   shotgunAimAt = null,
   shotgunFiring = false,
+  shotgunHolderSeat,
+  sawActive = false,
   onShotgunClick,
   onShotgunPickupComplete,
   isAiming = false,
@@ -123,20 +128,13 @@ export function GameSceneContent({
           fadeDistance={10}
         />
       )}
-      {showDebug && (
-        <>
-          {SEAT_ORDER.map((id) => (
-            <mesh key={id} position={SEATS[id].position}>
-              <sphereGeometry args={[0.04]} />
-              <meshBasicMaterial color="#ff6c00" />
-            </mesh>
-          ))}
-          <mesh position={CAMERA_TARGET}>
-            <sphereGeometry args={[0.05]} />
-            <meshBasicMaterial color="#00ff88" />
+      {showDebug &&
+        SEAT_ORDER.map((id) => (
+          <mesh key={id} position={SEATS[id].position}>
+            <sphereGeometry args={[0.04]} />
+            <meshBasicMaterial color="#ff6c00" />
           </mesh>
-        </>
-      )}
+        ))}
 
       {/* Characters — floating heads. POV player's own head is hidden. */}
       {players.map((player) => {
@@ -158,7 +156,11 @@ export function GameSceneContent({
           isShellMachineOpen={isShellMachineOpen}
         />
 
-        <TableLights turn={turnProp} currentSeat={currentSeat ?? "N"} hasWin={hasWin} />
+        <TableLights
+          turn={turnProp}
+          currentSeat={currentSeat ?? "N"}
+          hasWin={hasWin}
+        />
 
         {SEAT_ORDER.map((seat) => {
           const player = players.find((p) => p.seat === seat);
@@ -202,8 +204,12 @@ export function GameSceneContent({
         })}
       </group>
 
-      <TabletopShotgun
-        mode={shotgunMode}
+      <Shotgun
+        mode={
+          shotgunMode === "on-table" && shotgunHolderSeat ? "held" : shotgunMode
+        }
+        holderSeat={shotgunHolderSeat}
+        sawed={sawActive}
         locked={resolvedShotgunLocked}
         povSeat={mySeat ?? povSeat ?? "N"}
         tableStep={tableStep ?? -2}

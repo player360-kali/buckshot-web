@@ -208,6 +208,12 @@ export default function GamePage() {
             }
             shotgunAimAt={shotgunMode === "pov" ? aimTargetSeat : null}
             shotgunFiring={shotgunFiring}
+            shotgunHolderSeat={
+              !isMyTurn && gameState?.turn.shotgunPickedUp
+                ? currentSeat
+                : undefined
+            }
+            sawActive={gameState?.turn.sawActive ?? false}
             onShotgunClick={handleShotgunClick}
             onShotgunPickupComplete={handlePickupComplete}
             isAiming={shotgunMode === "pov" && !pickupAnimating && canAct}

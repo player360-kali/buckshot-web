@@ -91,7 +91,7 @@ export function GameSceneContent({
   isShellMachineOpen = false,
   isShotgunLocked = false,
   // isBriefcaseOpen = false,
-  tableStep,
+  tableStep = 0,
   currentSeat,
   mySeat,
   inventories,
@@ -100,7 +100,7 @@ export function GameSceneContent({
   onTargetSelect,
   itemAnimations = [],
   onItemAnimationComplete,
-  shotgunMode = "on-table",
+  shotgunMode = "held",
   shotgunLocked,
   shotgunAimAt = null,
   shotgunFiring = false,
@@ -157,14 +157,14 @@ export function GameSceneContent({
 
       <group scale={SCENE_SCALE}>
         <Table
-          step={4}
+          step={tableStep}
           speed={800}
           shellTypes={shellTypes}
           isShellMachineOpen={isShellMachineOpen}
         >
           {/* Shared frame of the arms and the gun lying between them. */}
-          <group position={[0, 1, 0]} rotation={[0, Math.PI / 4, 0]}>
-            <group ref={tableAnchor} />
+          <group rotation={[0, Math.PI / 4, 0]}>
+            <group ref={tableAnchor} position={[0, 1, 0]} />
             <RotatorArms locked={resolvedShotgunLocked} />
           </group>
         </Table>

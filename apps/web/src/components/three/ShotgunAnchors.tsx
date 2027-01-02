@@ -5,15 +5,15 @@ import { SCENE_SCALE, SEATS, type SeatId } from "@/lib/three/layout";
 
 /** Gun in an opponent's hands, relative to their seat. */
 const HELD = { towardCenter: 0.45, height: 0.15 };
-const HELD_ROTATION: [number, number, number] = [Math.PI / 2, 0, 0];
+const HELD_ROTATION: [number, number, number] = [Math.PI / 2, Math.PI / 4, 0];
 
 /** First person: offset from the camera. */
 const POV = { forward: 0.58, right: 0.23, up: -0.16, scale: 0.05 };
 /** Turns the muzzle (-X) toward the aim point, then rolls the gun upright. */
 const POV_ROTATION: [number, number, number, "YXZ"] = [
+  -Math.PI / 8,
+  Math.PI,
   Math.PI / 2,
-  Math.PI / 2,
-  0,
   "YXZ",
 ];
 

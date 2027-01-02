@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
+import type { ThreeElements } from "@react-three/fiber";
 import type { Group } from "three";
 import { MODELS } from "@/lib/three/models";
 import { SCENE_SCALE } from "@/lib/three/layout";
@@ -24,6 +25,10 @@ export interface ShotgunProps extends Partial<ShotgunMotionOptions> {
   /** Handsaw used: the barrel segment is gone. */
   sawed?: boolean;
   onClick?: (() => void) | undefined;
+  /** Manual offset on top of the anchor. The animation never overwrites it. */
+  position?: ThreeElements["group"]["position"];
+  rotation?: ThreeElements["group"]["rotation"];
+  scale?: ThreeElements["group"]["scale"];
 }
 
 /** The only shotgun in the scene: on the table, in hands, or first person. */
@@ -32,6 +37,9 @@ export function Shotgun({
   povSeat = "N",
   sawed = false,
   onClick,
+  position,
+  rotation,
+  scale,
   ...motion
 }: ShotgunProps) {
   const [base, window_, forestock, cutSegment] = useGLTF([...PARTS]);
@@ -70,31 +78,39 @@ export function Shotgun({
   });
 
   return (
+    // Outer group: driven by the anchor every frame. Inner group: yours.
     <group
       ref={groupRef}
-      // Without anchors (model preview) the gun just rests at the centre.
-      {...(!motion.anchors && {
-        position: [0, 0.1, 0],
-        scale: SCENE_SCALE,
-        rotation: [0, Math.PI / 2, 0],
-      })}
       onPointerDown={(event) => {
         if (mode !== "on-table" || !onClick || event.button !== 0) return;
         event.stopPropagation();
         onClick();
       }}
     >
-      <primitive object={parts.base} />
-      <primitive object={parts.window} />
-      <group ref={pumpRef}>
-        <primitive object={parts.forestock} position={[-2.75, 0, 0.1]} />
+      <group
+        position={position ?? (motion.anchors ? [0, -0.15, 0] : [0, 0.1, 0])}
+        rotation={
+          rotation ??
+          (motion.anchors ? [0, -(Math.PI / 4) * 3, 0] : [0, Math.PI / 2, 0])
+        }
+        scale={scale ?? (motion.anchors ? 1 : SCENE_SCALE)}
+      >
+        <primitive object={parts.base} />
+        <primitive
+          object={parts.window}
+          position={[0.5, 0, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+        />
+        <group ref={pumpRef}>
+          <primitive object={parts.forestock} position={[-2.75, -0.025, 0.1]} />
+        </group>
+        <primitive
+          object={parts.cutSegment}
+          visible={!sawed}
+          position={[-4.9, 0, 0]}
+        />
+        <MuzzleFlash position={[-5.2, 0, 0]} force={firing} />
       </group>
-      <primitive
-        object={parts.cutSegment}
-        visible={!sawed}
-        position={[-4.9, 0, 0]}
-      />
-      <MuzzleFlash position={[-5.2, 0, 0]} force={firing} />
     </group>
   );
 }

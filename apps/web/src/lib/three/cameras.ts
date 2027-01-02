@@ -71,7 +71,8 @@ export type CameraView =
   | { kind: "tableCenter" }
   | { kind: "shellMachine" }
   | { kind: "inventory" }
-  | { kind: "focusPlayer"; seat: SeatId };
+  | { kind: "focusPlayer"; seat: SeatId }
+  | { kind: "aim"; seat: SeatId };
 
 export const CAMERA_POV: Record<SeatId, CameraState> = {
   N: {
@@ -143,6 +144,8 @@ export const CAMERA_SHELL_MACHINE: CameraState = cameraShellMachineFor("N");
 // ────────────────────────────────────────────────────────────
 const FOCUS_TARGET_Y = 0.4;
 const FOCUS_SHIFT = 0;
+/** 0 = own view, 1 = straight at the player. Keeps the table in frame. */
+const FOCUS_AMOUNT = 0.45;
 
 export function cameraFocusPlayer(
   povSeat: SeatId,
@@ -162,8 +165,33 @@ export function cameraFocusPlayer(
 
   return {
     position,
-    target: [tgtSeat.position[0], FOCUS_TARGET_Y, tgtSeat.position[2]],
+    target: [
+      povCam.target[0] +
+        (tgtSeat.position[0] - povCam.target[0]) * FOCUS_AMOUNT,
+      povCam.target[1] + (FOCUS_TARGET_Y - povCam.target[1]) * FOCUS_AMOUNT,
+      povCam.target[2] +
+        (tgtSeat.position[2] - povCam.target[2]) * FOCUS_AMOUNT,
+    ],
     fov: povCam.fov,
+  };
+}
+
+/** How far the view turns toward the player being aimed at (0..1). */
+const AIM_FOCUS = 0.65;
+
+/** The gun holder's view, turned toward the target. */
+export function cameraAim(povSeat: SeatId, targetSeat: SeatId): CameraState {
+  const pov = CAMERA_POV[povSeat];
+  const [x, , z] = SEATS[targetSeat].position;
+  const mix = (from: number, to: number) => from + (to - from) * AIM_FOCUS;
+  return {
+    position: pov.position,
+    target: [
+      mix(pov.target[0], x),
+      mix(pov.target[1], FOCUS_TARGET_Y),
+      mix(pov.target[2], z),
+    ],
+    fov: pov.fov,
   };
 }
 
@@ -180,6 +208,8 @@ export function cameraStateFor(
       return povSeat ? cameraShellMachineFor(povSeat) : CAMERA_SHELL_MACHINE;
     case "inventory":
       return CAMERA_INVENTORY;
+    case "aim":
+      return cameraAim(povSeat ?? "N", view.seat);
     case "focusPlayer":
       return povSeat
         ? cameraFocusPlayer(povSeat, view.seat)

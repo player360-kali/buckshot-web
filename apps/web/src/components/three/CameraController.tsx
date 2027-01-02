@@ -13,6 +13,8 @@ export interface CameraControllerProps {
   view: CameraView;
   povSeat?: SeatId;
   duration?: number;
+  /** Lowers the whole view, e.g. when the player is hit. */
+  sink?: number;
 }
 
 interface InternalState {
@@ -34,6 +36,7 @@ export function CameraController({
   view,
   povSeat,
   duration = DEFAULT_DURATION_MS,
+  sink = 0,
 }: CameraControllerProps) {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
@@ -44,10 +47,17 @@ export function CameraController({
 
   const canFreeLook = view.kind === "focusPlayer";
 
-  const baseTarget: CameraState = useMemo(
-    () => cameraStateFor(view, povSeat),
-    [view, povSeat],
-  );
+  const baseTarget: CameraState = useMemo(() => {
+    const state = cameraStateFor(view, povSeat);
+    if (!sink) return state;
+    const [px, py, pz] = state.position;
+    const [tx, ty, tz] = state.target;
+    return {
+      ...state,
+      position: [px, py - sink, pz],
+      target: [tx, ty - sink, tz],
+    };
+  }, [view, povSeat, sink]);
 
   // Free-look effective target: rotate the gaze direction around camera
   // along Y-axis only. Camera position stays fixed; no pitch change.

@@ -18,7 +18,10 @@ import type {
 import type { ItemAnimationState } from "@/components/three/GameSceneContent";
 import { playSound, preloadAudio } from "@/lib/audio";
 import { GAME_SOUNDS } from "@/lib/game-sounds";
-import { buildItemAnimations, mergeItemAnimations } from "@/lib/item-animations";
+import {
+  buildItemAnimations,
+  mergeItemAnimations,
+} from "@/lib/item-animations";
 import { socket } from "@/lib/socket";
 import { mapEventsToSteps } from "@/lib/three/animations/mapping";
 import { useAnimationQueue } from "@/stores/animation-queue";
@@ -33,10 +36,16 @@ export type ShotgunMode = "on-table" | "pov";
 export interface ShotAim {
   actorSeat: SeatId;
   targetSeat: SeatId;
+  /** The gun has been pushed up to the target. */
+  lunge: boolean;
 }
 
 /** Time to turn the gun onto the target before it fires. */
 const SHOT_AIM_MS = 450;
+/** Time to push the gun up to the target. */
+const SHOT_LUNGE_MS = 300;
+/** How long a player who was hit stays under the table. */
+const HIT_MS = 1400;
 /** Time the gun stays on the target after firing. */
 const SHOT_HOLD_MS = 500;
 
@@ -69,6 +78,11 @@ export function useGameEvents({
   const [shotgunFiring, setShotgunFiring] = useState(false);
   /** Who is shooting whom, while the shot plays out. */
   const [shot, setShot] = useState<ShotAim | null>(null);
+  const [hitSeat, setHitSeat] = useState<SeatId | null>(null);
+  const [remoteAim, setRemoteAim] = useState<{
+    playerId: PlayerId;
+    seat: SeatId | null;
+  } | null>(null);
   const shotgunResetTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -102,18 +116,23 @@ export function useGameEvents({
         const players = payload.room.players;
         const seatOf = (id: unknown) => {
           const index = players.findIndex((player) => player.id === id);
-          return index < 0
-            ? null
-            : seatForPlayerIndex(index, players.length);
+          return index < 0 ? null : seatForPlayerIndex(index, players.length);
         };
         const actorSeat = seatOf(shotEvent.data.actorPlayerId);
         const targetSeat = seatOf(shotEvent.data.targetPlayerId);
         if (actorSeat && targetSeat) {
           if (shotEvent.data.actorPlayerId === playerId) setShotgunMode("pov");
-          setShot({ actorSeat, targetSeat });
-          await new Promise((resolve) =>
-            window.setTimeout(resolve, SHOT_AIM_MS),
-          );
+          const wait = (ms: number) =>
+            new Promise((resolve) => window.setTimeout(resolve, ms));
+          setRemoteAim(null);
+          setShot({ actorSeat, targetSeat, lunge: false });
+          await wait(SHOT_AIM_MS);
+          setShot({ actorSeat, targetSeat, lunge: true });
+          await wait(SHOT_LUNGE_MS);
+          if (shotEvent.data.shellType === "live") {
+            setHitSeat(targetSeat);
+            window.setTimeout(() => setHitSeat(null), HIT_MS);
+          }
         }
       }
       const steps = mapEventsToSteps(payload.publicEvents);
@@ -133,7 +152,9 @@ export function useGameEvents({
       if (previousRoom) {
         const animations = buildItemAnimations(previousRoom, payload);
         if (animations.length > 0) {
-          setItemAnimations((current) => mergeItemAnimations(current, animations));
+          setItemAnimations((current) =>
+            mergeItemAnimations(current, animations),
+          );
         }
       }
 
@@ -229,6 +250,13 @@ export function useGameEvents({
     const queuedGameEnd = (payload: GameEndPayload) =>
       enqueue(() => onGameEnd(payload));
 
+    const onAim = (payload: { playerId: PlayerId; seat: string | null }) =>
+      setRemoteAim({
+        playerId: payload.playerId,
+        seat: payload.seat as SeatId | null,
+      });
+
+    socket.on("game:aim", onAim);
     socket.on("room:state", onRoomState);
     socket.on("game:round_started", queuedRoundStarted);
     socket.on("game:action_result", queuedActionResult);
@@ -248,6 +276,7 @@ export function useGameEvents({
     }
 
     return () => {
+      socket.off("game:aim", onAim);
       socket.off("room:state", onRoomState);
       socket.off("game:round_started", queuedRoundStarted);
       socket.off("game:action_result", queuedActionResult);
@@ -266,7 +295,6 @@ export function useGameEvents({
     setRoom,
   ]);
 
-
   useEffect(
     () => () => {
       if (shotgunResetTimerRef.current !== null)
@@ -275,5 +303,12 @@ export function useGameEvents({
     [],
   );
 
-  return { isAnimating, winnerId, shotgunFiring, shot };
+  return {
+    isAnimating,
+    winnerId,
+    shotgunFiring,
+    shot,
+    hitSeat,
+    remoteAim,
+  };
 }

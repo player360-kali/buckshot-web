@@ -19,6 +19,8 @@ export interface ShotgunMotionOptions {
   /** Seat of the opponent holding the gun, used when mode is "held". */
   holderSeat?: SeatId | undefined;
   aimAt?: SeatId | null;
+  /** The gun is pushed up to the target. */
+  lunge?: boolean;
   firing?: boolean;
   onArrival?: (() => void) | undefined;
 }
@@ -44,6 +46,7 @@ export function useShotgunMotion({
   povSeat,
   holderSeat,
   aimAt = null,
+  lunge = false,
   firing = false,
   onArrival,
 }: ShotgunMotionOptions) {
@@ -80,7 +83,7 @@ export function useShotgunMotion({
 
     // A new placement, holder or aim starts a blend from where the gun is now.
     const from = blend.current;
-    const key = `${mode}:${holderSeat ?? ""}:${aimAt ?? ""}`;
+    const key = `${mode}:${holderSeat ?? ""}:${aimAt ?? ""}:${lunge}`;
     if (from.key !== key) {
       const first = from.key === "";
       const move =

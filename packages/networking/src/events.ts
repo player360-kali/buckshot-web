@@ -182,6 +182,8 @@ export interface ClientToServerEvents {
   ) => void;
   'game:action': (payload: GameActionPayload, ack: (response: AckResponse<void>) => void) => void;
   'game:loaded': () => void;
+  /** The gun holder is looking at this seat (null: nobody). */
+  'game:aim': (payload: { seat: string | null }) => void;
   'game:kick': (payload: GameKickPayload, ack: (response: AckResponse<void>) => void) => void;
   'session:resume': (
     payload: SessionResumePayload,
@@ -203,6 +205,7 @@ export interface ServerToClientEvents {
   'game:round_started': (payload: GameRoundStartedPayload) => void;
   'game:end': (payload: GameEndPayload) => void;
   'game:presence': (payload: GamePresencePayload) => void;
+  'game:aim': (payload: { playerId: PlayerId; seat: string | null }) => void;
   'session:resumed': (payload: SessionResumedPayload) => void;
   'session:kicked': (payload: SessionKickedPayload) => void;
   error: (payload: ErrorPayload) => void;

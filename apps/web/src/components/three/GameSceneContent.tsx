@@ -56,6 +56,11 @@ export interface GameSceneContentProps {
   shotgunMode?: "on-table" | "pov" | "held";
   shotgunLocked?: boolean;
   shotgunAimAt?: SeatId | null;
+  shotgunLunge?: boolean;
+  /** Player who has just been hit. */
+  hitSeat?: SeatId | null;
+  /** Seat the POV camera is turned to while holding the gun. */
+  povLookSeat?: SeatId | null;
   shotgunFiring?: boolean;
   /** Seat of an opponent who has picked the gun up. */
   shotgunHolderSeat?: SeatId | undefined;
@@ -103,6 +108,9 @@ export function GameSceneContent({
   shotgunMode = "held",
   shotgunLocked,
   shotgunAimAt = null,
+  shotgunLunge = false,
+  hitSeat = null,
+  povLookSeat = null,
   shotgunFiring = false,
   shotgunHolderSeat,
   sawActive = false,
@@ -151,6 +159,8 @@ export function GameSceneContent({
             key={`char-${player.seat}`}
             seat={player.seat}
             isCurrent={player.isCurrent}
+            lookAt={player.seat === shotgunHolderSeat ? shotgunAimAt : null}
+            hit={player.seat === hitSeat}
           />
         );
       })}
@@ -218,16 +228,20 @@ export function GameSceneContent({
       </group>
 
       <HandAnchor
+        lunge={shotgunLunge}
         anchorRef={handAnchor}
         seat={shotgunHolderSeat ?? "N"}
         aimAt={shotgunAimAt}
       />
       <PovAnchor
+        lookSeat={povLookSeat}
+        lunge={shotgunLunge}
         anchorRef={povAnchor}
         seat={shotgunPovSeat}
         aimAt={shotgunAimAt}
       />
       <Shotgun
+        lunge={shotgunLunge}
         anchors={{
           "on-table": tableAnchor,
           held: handAnchor,
@@ -245,7 +259,7 @@ export function GameSceneContent({
         onClick={onShotgunClick}
       />
 
-      {isAiming && mySeat && (
+      {mySeat && (
         <AimController
           active={isAiming}
           mySeat={mySeat}

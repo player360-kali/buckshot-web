@@ -106,6 +106,8 @@ export function usePlayerActions({
   };
 
   const handleItemClick = (item: Item, slotIndex: number, seat: SeatId) => {
+    // No items once the gun has been picked up.
+    if (shotgunMode !== "on-table" || gameState?.turn.shotgunPickedUp) return;
     if (!canAct || !room) return;
 
     if (targeting?.item.type === "adrenaline") {

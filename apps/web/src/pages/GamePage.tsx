@@ -1,5 +1,5 @@
 import { Canvas } from "@react-three/fiber";
-import { Suspense, useMemo, useState } from "react";
+import { useEffect, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Item } from "@buckshot/types";
 import {
@@ -21,7 +21,11 @@ import { useRoundIntro } from "@/hooks/use-round-intro";
 import { useAssetStore } from "@/lib/assets";
 import { socket } from "@/lib/socket";
 import type { CameraView } from "@/lib/three/cameras";
-import { seatForPlayerIndex, type SeatId } from "@/lib/three/layout";
+import {
+  seatForPlayerIndex,
+  seatsAround,
+  type SeatId,
+} from "@/lib/three/layout";
 import { useAnimationQueue } from "@/stores/animation-queue";
 import { useGameStore } from "@/stores/game-store";
 import { usePresenceStore } from "@/stores/presence-store";
@@ -48,24 +52,20 @@ export default function GamePage() {
   );
   const [shotgunMode, setShotgunMode] = useState<ShotgunMode>("on-table");
   const { hitFlash, hitFlashTransitionMs, flashHit } = useHitFlash();
-  const { isAnimating, winnerId, shotgunFiring, shot } = useGameEvents({
-    playerId,
-    setShotgunMode,
-    setItemAnimations,
-    setLastError,
-    flashHit,
-  });
+  const { isAnimating, winnerId, shotgunFiring, shot, hitSeat, remoteAim } =
+    useGameEvents({
+      playerId,
+      setShotgunMode,
+      setItemAnimations,
+      setLastError,
+      flashHit,
+    });
 
   const mySeat: SeatId = useMemo(() => {
     if (!room || !playerId) return "N";
     const idx = room.players.findIndex((p) => p.id === playerId);
     return seatForPlayerIndex(idx >= 0 ? idx : 0, room.players.length);
   }, [room, playerId]);
-
-  const cameraView: CameraView = useMemo(
-    () => ({ kind: "pov", seat: mySeat }),
-    [mySeat],
-  );
 
   const currentSeat: SeatId = useMemo(() => {
     if (!room || !gameState) return mySeat;
@@ -78,18 +78,6 @@ export default function GamePage() {
     gameState,
     currentSeat,
   );
-
-  const scenePlayers: ScenePlayer[] = useMemo(() => {
-    if (!room || !gameState) return [];
-    const count = room.players.length;
-    return room.players.map((p, i) => ({
-      seat: seatForPlayerIndex(i, count),
-      name: p.name,
-      hp: p.hp,
-      maxHp: p.maxHp,
-      isCurrent: p.id === gameState.turn.currentPlayerId,
-    }));
-  }, [room, gameState]);
 
   const inventories = useMemo(() => {
     if (!room || !gameState) return undefined;
@@ -139,6 +127,55 @@ export default function GamePage() {
     setLastError,
   });
 
+  // The HTML "You" button hides the pointer from the canvas, so track it here.
+  const [selfHover, setSelfHover] = useState(false);
+  const aimSeat = selfHover ? mySeat : aimTargetSeat;
+
+  // Tell the others where the gun is pointing.
+  const holding = shotgunMode === "pov" && canAct;
+  useEffect(() => {
+    if (holding) socket.emit("game:aim", { seat: aimSeat });
+  }, [aimSeat, holding]);
+
+  const scenePlayers: ScenePlayer[] = useMemo(() => {
+    if (!room || !gameState) return [];
+    const count = room.players.length;
+    return room.players.map((p, i) => ({
+      seat: seatForPlayerIndex(i, count),
+      name: p.name,
+      hp: p.hp,
+      maxHp: p.maxHp,
+      isCurrent: p.id === gameState.turn.currentPlayerId,
+    }));
+  }, [room, gameState]);
+
+  // While the gun is mine the view follows the aim: straight ahead until the
+  // mouse picks someone else. A self shot keeps the normal view.
+  const aimed = shot?.actorSeat === mySeat ? shot.targetSeat : aimSeat;
+  const mineNow = shot ? shot.actorSeat === mySeat : shotgunMode === "pov";
+  let povLookSeat: SeatId | null = null;
+  if (mineNow && aimed !== mySeat) {
+    const ahead = seatsAround(mySeat).ahead;
+    const opponents = scenePlayers.filter(
+      (player) => player.seat !== mySeat && player.hp > 0,
+    );
+    povLookSeat =
+      aimed ??
+      (opponents.find((player) => player.seat === ahead) ?? opponents[0])
+        ?.seat ??
+      null;
+  }
+
+  // Shell machine at round start, then the gun's target or whoever's turn it is.
+  const cameraView: CameraView = useMemo(() => {
+    if (shellMachineOpen) return { kind: "shellMachine" };
+    if (povLookSeat) return { kind: "aim", seat: povLookSeat };
+    if (!mineNow && currentSeat !== mySeat) {
+      return { kind: "focusPlayer", seat: currentSeat };
+    }
+    return { kind: "pov", seat: mySeat };
+  }, [currentSeat, mineNow, mySeat, povLookSeat, shellMachineOpen]);
+
   const leaveGame = () => {
     socket.emit("room:leave", (response) => {
       if (!response.ok) {
@@ -162,7 +199,11 @@ export default function GamePage() {
   return (
     <main className="relative h-full w-full overflow-hidden bg-[#050505] text-white">
       <Canvas>
-        <CameraController view={cameraView} povSeat={mySeat} />
+        <CameraController
+          view={cameraView}
+          povSeat={mySeat}
+          sink={hitSeat === mySeat ? 0.9 : 0}
+        />
         <color attach="background" args={["#050505"]} />
         <fog attach="fog" args={["#0a0c0a", 4, 14]} />
         <ambientLight intensity={9.15} color="#2a3228" />
@@ -208,8 +249,16 @@ export default function GamePage() {
               }
               shotgunAimAt={
                 shot?.targetSeat ??
-                (shotgunMode === "pov" ? aimTargetSeat : null)
+                (shotgunMode === "pov"
+                  ? aimSeat
+                  : gameState?.turn.shotgunPickedUp &&
+                      remoteAim?.playerId === gameState.turn.currentPlayerId
+                    ? remoteAim.seat
+                    : null)
               }
+              shotgunLunge={shot?.lunge ?? false}
+              hitSeat={hitSeat}
+              povLookSeat={povLookSeat}
               shotgunFiring={shotgunFiring}
               shotgunHolderSeat={
                 shot && shot.actorSeat !== mySeat
@@ -240,9 +289,14 @@ export default function GamePage() {
       {shotgunMode === "pov" && !pickupAnimating && canAct && (
         <button
           type="button"
-          data-aimed={aimTargetSeat === mySeat}
+          data-aimed={aimSeat === mySeat}
+          onPointerEnter={() => setSelfHover(true)}
+          onPointerLeave={() => setSelfHover(false)}
           className="absolute bottom-16 left-1/2 z-20 -translate-x-1/2 rounded-xl border-2 border-white/60 bg-black/70 px-6 py-3 text-2xl font-bold text-white backdrop-blur hover:bg-white/20 data-[aimed=true]:border-red-500 data-[aimed=true]:bg-red-500/30"
-          onClick={() => handleConfirmShot(mySeat)}
+          onClick={() => {
+            setSelfHover(false);
+            handleConfirmShot(mySeat);
+          }}
         >
           You
         </button>

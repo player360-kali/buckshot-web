@@ -217,7 +217,11 @@ export function GameSceneContent({
         })}
       </group>
 
-      <HandAnchor anchorRef={handAnchor} seat={shotgunHolderSeat ?? "N"} />
+      <HandAnchor
+        anchorRef={handAnchor}
+        seat={shotgunHolderSeat ?? "N"}
+        aimAt={shotgunAimAt}
+      />
       <PovAnchor
         anchorRef={povAnchor}
         seat={shotgunPovSeat}

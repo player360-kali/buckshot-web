@@ -2,7 +2,7 @@ import { useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Quaternion, Vector3, type Group, type Object3D } from "three";
 import { CAMERA_POV } from "@/lib/three/cameras";
-import type { SeatId } from "@/lib/three/layout";
+import { SEATS, type SeatId } from "@/lib/three/layout";
 
 export type ShotgunPlacement = "on-table" | "pov" | "held";
 
@@ -23,12 +23,15 @@ export interface ShotgunMotionOptions {
   onArrival?: (() => void) | undefined;
 }
 
-const MOVE_MS = 500;
-const AIM_MS = 180;
+/** Transition timings and arc heights (world units). Tune to taste. */
+const PICK_UP = { ms: 550, lift: 0.25 };
+const DROP = { ms: 500, lift: 0.15 };
+const HAND_OVER = { ms: 500, lift: 0.2 };
+const AIM_MS = 220;
 const RECOIL_MS = 200;
 
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
 /**
@@ -50,6 +53,9 @@ export function useShotgunMotion({
     mode,
     elapsed: 0,
     duration: 0,
+    lift: 0,
+    /** A change of placement is still in flight. */
+    moving: false,
     position: new Vector3(),
     quaternion: new Quaternion(),
     scale: new Vector3(),
@@ -75,10 +81,19 @@ export function useShotgunMotion({
     // A new placement, holder or aim starts a blend from where the gun is now.
     const from = blend.current;
     const key = `${mode}:${holderSeat ?? ""}:${aimAt ?? ""}`;
-    let arrived = false;
     if (from.key !== key) {
       const first = from.key === "";
-      from.duration = first ? 0 : from.mode !== mode ? MOVE_MS : AIM_MS;
+      const move =
+        mode === from.mode
+          ? null
+          : mode === "on-table"
+            ? DROP
+            : from.mode === "on-table"
+              ? PICK_UP
+              : HAND_OVER;
+      from.duration = first ? 0 : (move?.ms ?? AIM_MS);
+      from.lift = first ? 0 : (move?.lift ?? 0);
+      from.moving ||= !first && move !== null;
       from.elapsed = 0;
       from.key = key;
       from.mode = mode;
@@ -87,16 +102,17 @@ export function useShotgunMotion({
       from.scale.copy(group.scale);
     }
 
-    if (from.elapsed < from.duration) {
-      from.elapsed = Math.min(from.duration, from.elapsed + delta * 1000);
-      arrived = from.elapsed >= from.duration && from.duration === MOVE_MS;
-    }
-    const t =
-      from.duration > 0 ? easeOutCubic(from.elapsed / from.duration) : 1;
+    from.elapsed = Math.min(from.duration, from.elapsed + delta * 1000);
+    const progress = from.duration > 0 ? from.elapsed / from.duration : 1;
+    const t = easeInOutCubic(progress);
     group.position.lerpVectors(from.position, to.position, t);
+    group.position.y += Math.sin(progress * Math.PI) * from.lift;
     group.quaternion.slerpQuaternions(from.quaternion, to.quaternion, t);
     group.scale.lerpVectors(from.scale, to.scale, t);
-    if (arrived && mode === "pov") onArrival?.();
+    if (from.moving && progress >= 1) {
+      from.moving = false;
+      if (mode === "pov") onArrival?.();
+    }
 
     if (firing && !wasFiring.current) recoilMs.current = 0;
     wasFiring.current = firing;
@@ -111,8 +127,19 @@ export function useShotgunMotion({
           camera.target[2] - camera.position[2],
         ).normalize();
         group.position.addScaledVector(forward, -recoil);
-      } else {
-        group.position.z -= recoil;
+      } else if (holderSeat) {
+        // Kick back along the line of fire, whichever seat is holding.
+        const [x, , z] = SEATS[holderSeat].position;
+        const kick = new Vector3(-x, 0, -z);
+        if (aimAt === holderSeat) kick.negate();
+        else if (aimAt) {
+          kick.set(
+            SEATS[aimAt].position[0] - x,
+            0,
+            SEATS[aimAt].position[2] - z,
+          );
+        }
+        group.position.addScaledVector(kick.normalize(), -recoil);
       }
     }
   });

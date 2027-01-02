@@ -1,3 +1,4 @@
+import { seatForPlayerIndex, type SeatId } from "@/lib/three/layout";
 import {
   useEffect,
   useRef,
@@ -29,6 +30,16 @@ const ITEM_ANIMATION_MS = 1500;
 
 export type ShotgunMode = "on-table" | "pov";
 
+export interface ShotAim {
+  actorSeat: SeatId;
+  targetSeat: SeatId;
+}
+
+/** Time to turn the gun onto the target before it fires. */
+const SHOT_AIM_MS = 450;
+/** Time the gun stays on the target after firing. */
+const SHOT_HOLD_MS = 500;
+
 interface GameEventOptions {
   playerId: PlayerId | null;
   setShotgunMode: (mode: ShotgunMode) => void;
@@ -56,6 +67,8 @@ export function useGameEvents({
   const [isAnimating, setIsAnimating] = useState(false);
   const [winnerId, setWinnerId] = useState<PlayerId | null>(null);
   const [shotgunFiring, setShotgunFiring] = useState(false);
+  /** Who is shooting whom, while the shot plays out. */
+  const [shot, setShot] = useState<ShotAim | null>(null);
   const shotgunResetTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -81,6 +94,28 @@ export function useGameEvents({
       // Keep the pre-action room snapshot: the server payload already has
       // consumed items removed from inventory.
       const previousRoom = useGameStore.getState().room;
+      // Turn the gun onto the target first, so everyone sees who is shot at.
+      const shotEvent = payload.publicEvents.find(
+        (event) => event.type === "shot",
+      );
+      if (shotEvent) {
+        const players = payload.room.players;
+        const seatOf = (id: unknown) => {
+          const index = players.findIndex((player) => player.id === id);
+          return index < 0
+            ? null
+            : seatForPlayerIndex(index, players.length);
+        };
+        const actorSeat = seatOf(shotEvent.data.actorPlayerId);
+        const targetSeat = seatOf(shotEvent.data.targetPlayerId);
+        if (actorSeat && targetSeat) {
+          if (shotEvent.data.actorPlayerId === playerId) setShotgunMode("pov");
+          setShot({ actorSeat, targetSeat });
+          await new Promise((resolve) =>
+            window.setTimeout(resolve, SHOT_AIM_MS),
+          );
+        }
+      }
       const steps = mapEventsToSteps(payload.publicEvents);
       play(steps);
       const isShot = payload.publicEvents.some(
@@ -91,6 +126,8 @@ export function useGameEvents({
         payload.publicEvents.some((event) => event.type === "item_used")
           ? ITEM_ANIMATION_MS
           : 0,
+        // Keep the pre-shot state until the gun is done with its target.
+        isShot ? 200 + SHOT_HOLD_MS : 0,
       );
 
       if (previousRoom) {
@@ -139,7 +176,10 @@ export function useGameEvents({
           }
           shotgunResetTimerRef.current = window.setTimeout(() => {
             setShotgunFiring(false);
-            if (actorValue === playerId) setShotgunMode("on-table");
+            shotgunResetTimerRef.current = window.setTimeout(() => {
+              setShot(null);
+              if (actorValue === playerId) setShotgunMode("on-table");
+            }, SHOT_HOLD_MS);
           }, 200);
         } else if (
           event.type === "hp_changed" &&
@@ -235,5 +275,5 @@ export function useGameEvents({
     [],
   );
 
-  return { isAnimating, winnerId, shotgunFiring };
+  return { isAnimating, winnerId, shotgunFiring, shot };
 }

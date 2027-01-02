@@ -48,7 +48,7 @@ export default function GamePage() {
   );
   const [shotgunMode, setShotgunMode] = useState<ShotgunMode>("on-table");
   const { hitFlash, hitFlashTransitionMs, flashHit } = useHitFlash();
-  const { isAnimating, winnerId, shotgunFiring } = useGameEvents({
+  const { isAnimating, winnerId, shotgunFiring, shot } = useGameEvents({
     playerId,
     setShotgunMode,
     setItemAnimations,
@@ -165,7 +165,7 @@ export default function GamePage() {
         <CameraController view={cameraView} povSeat={mySeat} />
         <color attach="background" args={["#050505"]} />
         <fog attach="fog" args={["#0a0c0a", 4, 14]} />
-        <ambientLight intensity={0.15} color="#2a3228" />
+        <ambientLight intensity={9.15} color="#2a3228" />
         <pointLight
           position={[0, 3.5, 0]}
           color="#ffa050"
@@ -179,49 +179,54 @@ export default function GamePage() {
           shadow-mapSize-height={1024}
         />
         {assetsReady && (
-        <Suspense fallback={null}>
-          <GameSceneContent
-            povSeat={mySeat}
-            players={scenePlayers}
-            currentSeat={currentSeat}
-            tableStep={tableStep}
-            turnDirection={gameState?.turn.direction === -1 ? "ccw" : "cw"}
-            hasWin={winnerId !== null}
-            isShellMachineOpen={shellMachineOpen}
-            isBriefcaseOpen={briefcaseOpen}
-            shellTypes={
-              gameState?.round.shells.map((shell) => shell.type) ?? []
-            }
-            inventories={inventories}
-            mySeat={mySeat}
-            onItemClick={handleItemClick}
-            targetingItemType={targeting?.item.type ?? null}
-            onTargetSelect={handleTargetSelect}
-            itemAnimations={itemAnimations}
-            onItemAnimationComplete={removeItemAnimation}
-            shotgunMode={shotgunMode}
-            shotgunLocked={
-              !isMyTurn ||
-              gameState?.phase !== "playing" ||
-              shotgunMode !== "on-table" ||
-              Boolean(gameState?.turn.shotgunPickedUp)
-            }
-            shotgunAimAt={shotgunMode === "pov" ? aimTargetSeat : null}
-            shotgunFiring={shotgunFiring}
-            shotgunHolderSeat={
-              !isMyTurn && gameState?.turn.shotgunPickedUp
-                ? currentSeat
-                : undefined
-            }
-            sawActive={gameState?.turn.sawActive ?? false}
-            onShotgunClick={handleShotgunClick}
-            onShotgunPickupComplete={handlePickupComplete}
-            isAiming={shotgunMode === "pov" && !pickupAnimating && canAct}
-            onAimChange={setAimTargetSeat}
-            onShoot={handleConfirmShot}
-          />
-          <SceneReady />
-        </Suspense>
+          <Suspense fallback={null}>
+            <GameSceneContent
+              povSeat={mySeat}
+              players={scenePlayers}
+              currentSeat={currentSeat}
+              tableStep={tableStep}
+              turnDirection={gameState?.turn.direction === -1 ? "ccw" : "cw"}
+              hasWin={winnerId !== null}
+              isShellMachineOpen={shellMachineOpen}
+              isBriefcaseOpen={briefcaseOpen}
+              shellTypes={
+                gameState?.round.shells.map((shell) => shell.type) ?? []
+              }
+              inventories={inventories}
+              mySeat={mySeat}
+              onItemClick={handleItemClick}
+              targetingItemType={targeting?.item.type ?? null}
+              onTargetSelect={handleTargetSelect}
+              itemAnimations={itemAnimations}
+              onItemAnimationComplete={removeItemAnimation}
+              shotgunMode={shotgunMode}
+              shotgunLocked={
+                !isMyTurn ||
+                gameState?.phase !== "playing" ||
+                shotgunMode !== "on-table" ||
+                Boolean(gameState?.turn.shotgunPickedUp)
+              }
+              shotgunAimAt={
+                shot?.targetSeat ??
+                (shotgunMode === "pov" ? aimTargetSeat : null)
+              }
+              shotgunFiring={shotgunFiring}
+              shotgunHolderSeat={
+                shot && shot.actorSeat !== mySeat
+                  ? shot.actorSeat
+                  : !isMyTurn && gameState?.turn.shotgunPickedUp
+                    ? currentSeat
+                    : undefined
+              }
+              sawActive={gameState?.turn.sawActive ?? false}
+              onShotgunClick={handleShotgunClick}
+              onShotgunPickupComplete={handlePickupComplete}
+              isAiming={shotgunMode === "pov" && !pickupAnimating && canAct}
+              onAimChange={setAimTargetSeat}
+              onShoot={handleConfirmShot}
+            />
+            <SceneReady />
+          </Suspense>
         )}
         <Sequencer />
       </Canvas>
@@ -270,7 +275,8 @@ export default function GamePage() {
       {winnerId && (
         <GameOver
           winnerName={
-            room?.players.find((player) => player.id === winnerId)?.name ?? "Winner"
+            room?.players.find((player) => player.id === winnerId)?.name ??
+            "Winner"
           }
           onLeave={leaveGame}
         />

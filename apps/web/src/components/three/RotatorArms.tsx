@@ -59,14 +59,14 @@ export function RotatorArms({ locked }: { locked: boolean }) {
 
   return (
     <>
-      <group position={[2, 0, -2.4]}>
+      <group position={[2, 0.8, -2.6]}>
         <group ref={pivotRef1} rotation={[0, BASE_Y, UNLOCKED_Z]}>
           <Model path={MODELS.rotatorArmPivot} />
         </group>
         <Model path={MODELS.rotatorArmBase} />
       </group>
 
-      <group position={[-2, 0, 2.4]}>
+      <group position={[-2, 0.8, 2.2]}>
         <group
           ref={pivotRef2}
           rotation={[0, -BASE_Y + Math.PI / 2.8, UNLOCKED_Z]}

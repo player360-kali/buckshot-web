@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { type Group } from "three";
 import { Model } from "./Model";
 import { MODELS } from "@/lib/three/models";
@@ -31,6 +31,8 @@ interface TableProps {
   step: number;
   shellTypes: readonly ShellType[];
   isShellMachineOpen?: boolean;
+  /** Things that turn with the rotator. */
+  children?: ReactNode;
 }
 
 export function Table({
@@ -38,6 +40,7 @@ export function Table({
   step,
   shellTypes,
   isShellMachineOpen = false,
+  children,
 }: TableProps) {
   const rotatorRef = useRef<Group | null>(null);
   const animRef = useRef({
@@ -91,6 +94,7 @@ export function Table({
         <Model path={MODELS.centralRotateSequence} />
 
         <ShellMachine shellTypes={shellTypes} open={isShellMachineOpen} />
+        {children}
       </group>
     </>
   );

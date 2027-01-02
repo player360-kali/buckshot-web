@@ -9,6 +9,7 @@ import {
   useShotgunMotion,
   type ShotgunMotionOptions,
 } from "@/hooks/use-shotgun-motion";
+import { MODEL_YAW } from "@/lib/three/shotgun-pose";
 import { MuzzleFlash } from "./MuzzleFlash";
 
 const PARTS = [
@@ -91,7 +92,7 @@ export function Shotgun({
         position={position ?? (motion.anchors ? [0, -0.15, 0] : [0, 0.1, 0])}
         rotation={
           rotation ??
-          (motion.anchors ? [0, -(Math.PI / 4) * 3, 0] : [0, Math.PI / 2, 0])
+          (motion.anchors ? [0, MODEL_YAW, 0] : [0, Math.PI / 2, 0])
         }
         scale={scale ?? (motion.anchors ? 1 : SCENE_SCALE)}
       >

@@ -153,6 +153,21 @@ export class GameGateway implements OnGatewayInit {
     this.rooms.presence(roomId);
   }
 
+  /** Cosmetic relay so everyone sees where the gun points. */
+  @SubscribeMessage('game:aim')
+  handleAim(
+    @ConnectedSocket() socket: TypedServerSocket,
+    @MessageBody() payload: { seat?: unknown } | undefined,
+  ): void {
+    const { roomId, playerId } = socket.data;
+    if (!roomId || !playerId) return;
+    const turn = this.roomService.getRoom(roomId)?.gameState?.turn;
+    if (turn?.currentPlayerId !== playerId || !turn.shotgunPickedUp) return;
+    const seat = payload?.seat;
+    if (seat !== null && !['N', 'E', 'S', 'W'].includes(seat as string)) return;
+    this.rooms.broadcast(roomId, 'game:aim', { playerId, seat: seat as string | null }, socket.id);
+  }
+
   @SubscribeMessage('game:kick')
   handleKick(
     @ConnectedSocket() socket: TypedServerSocket,

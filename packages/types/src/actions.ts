@@ -22,7 +22,8 @@ export type ActionError =
   | "item_requires_target"
   | "item_not_targetable"
   | "player_dead"
-  | "item_not_implemented";
+  | "item_not_implemented"
+  | "shotgun_in_hand";
 
 export interface PublicEvent {
   type: string;

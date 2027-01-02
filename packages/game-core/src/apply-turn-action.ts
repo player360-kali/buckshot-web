@@ -109,6 +109,9 @@ export function applyTurnAction(
       },
     };
   }
+  // No items once the gun has been picked up.
+  if (action.type === "use_item" && state.turn.shotgunPickedUp)
+    return { ok: false, error: "shotgun_in_hand" };
   if (action.type === "use_item")
     return applyUseItem({ state, room, actorPlayerId, action, now });
 

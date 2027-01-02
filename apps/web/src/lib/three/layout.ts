@@ -25,6 +25,13 @@ export function seatForPlayerIndex(
   return order[index % order.length]!;
 }
 
+/** The other seats as seen from `seat`: screen left, ahead, screen right. */
+export function seatsAround(seat: SeatId) {
+  const index = SEAT_ORDER.indexOf(seat);
+  const at = (step: number) => SEAT_ORDER[(index + step) % SEAT_ORDER.length]!;
+  return { left: at(1), ahead: at(2), right: at(3) };
+}
+
 export interface SeatInfo {
   position: Vec3;
   camera: Vec3;
@@ -33,22 +40,22 @@ export interface SeatInfo {
 
 export const SEATS: Record<SeatId, SeatInfo> = {
   N: {
-    position: [0, 0.4, -TABLE_RADIUS - 0.2],
+    position: [0, 0.6, -TABLE_RADIUS - 0.2],
     camera: [0, TABLE_TOP_Y + 0.5, -TABLE_RADIUS - 0.85],
     rotationY: -Math.PI / 2,
   },
   E: {
-    position: [TABLE_RADIUS + 0.2, 0.4, 0],
+    position: [TABLE_RADIUS + 0.2, 0.6, 0],
     camera: [TABLE_RADIUS + 0.85, 1.5, 0],
     rotationY: -Math.PI,
   },
   S: {
-    position: [0, 0.4, TABLE_RADIUS + 0.2],
+    position: [0, 0.6, TABLE_RADIUS + 0.2],
     camera: [0, 1.5, TABLE_RADIUS + 0.85],
     rotationY: Math.PI / 2,
   },
   W: {
-    position: [-TABLE_RADIUS - 0.2, 0.4, 0],
+    position: [-TABLE_RADIUS - 0.2, 0.6, 0],
     camera: [-TABLE_RADIUS - 0.85, 1.5, 0],
     rotationY: 0,
   },

@@ -15,7 +15,6 @@ const MODELS = [
   "items/inverter.glb",
   "tabletop/table.glb",
   "tabletop/health_counter.glb",
-  "tabletop/shell_machine.glb",
   "characters/hands.glb",
   "characters/hands_on_table.glb",
   "environment/backroom_4.glb",

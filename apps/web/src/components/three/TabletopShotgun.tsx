@@ -47,7 +47,7 @@ export function TabletopShotgun({
   onClick,
 }: TabletopShotgunProps) {
   // One mounted primitive uses the cached tabletop_shotgun.glb scene directly.
-  const { scene } = useGLTF(MODELS.tabletopShotgun);
+  const { scene } = useGLTF(MODELS.shotgunBase);
   const groupRef = useRef<Group>(null);
   const previousRef = useRef<{
     mode: "on-table" | "pov";
@@ -61,7 +61,11 @@ export function TabletopShotgun({
     elapsed: 1,
     duration: 1,
   });
-  const positionMoveRef = useRef({ elapsed: MOVE_MS, from: new Vector3(), to: new Vector3() });
+  const positionMoveRef = useRef({
+    elapsed: MOVE_MS,
+    from: new Vector3(),
+    to: new Vector3(),
+  });
   const scaleMoveRef = useRef({ from: SCENE_SCALE, to: SCENE_SCALE });
   const arrivedRef = useRef(false);
   const firingRef = useRef({ elapsed: 200, previous: false });
@@ -73,7 +77,9 @@ export function TabletopShotgun({
       camera.target[1] - camera.position[1],
       camera.target[2] - camera.position[2],
     ).normalize();
-    const right = new Vector3().crossVectors(forward, new Vector3(0, 1, 0)).normalize();
+    const right = new Vector3()
+      .crossVectors(forward, new Vector3(0, 1, 0))
+      .normalize();
     return new Vector3(...camera.position)
       .addScaledVector(forward, 0.58)
       .addScaledVector(right, 0.23)
@@ -137,7 +143,15 @@ export function TabletopShotgun({
       scaleMoveRef.current.to = modeScale;
     }
     previousRef.current = { mode, tableStep, locked, aimAt };
-  }, [aimAt, locked, mode, modePosition, modeScale, tableStep, targetQuaternion]);
+  }, [
+    aimAt,
+    locked,
+    mode,
+    modePosition,
+    modeScale,
+    tableStep,
+    targetQuaternion,
+  ]);
 
   useEffect(() => {
     if (firing && !firingRef.current.previous) firingRef.current.elapsed = 0;
@@ -147,15 +161,22 @@ export function TabletopShotgun({
   useFrame((_, delta) => {
     const group = groupRef.current;
     if (!group) return;
-    firingRef.current.elapsed = Math.min(200, firingRef.current.elapsed + delta * 1000);
+    firingRef.current.elapsed = Math.min(
+      200,
+      firingRef.current.elapsed + delta * 1000,
+    );
 
     const positionMove = positionMoveRef.current;
     if (positionMove.elapsed < MOVE_MS) {
-      positionMove.elapsed = Math.min(MOVE_MS, positionMove.elapsed + delta * 1000);
+      positionMove.elapsed = Math.min(
+        MOVE_MS,
+        positionMove.elapsed + delta * 1000,
+      );
       const t = easeOutCubic(positionMove.elapsed / MOVE_MS);
       group.position.lerpVectors(positionMove.from, positionMove.to, t);
       group.scale.setScalar(
-        scaleMoveRef.current.from + (scaleMoveRef.current.to - scaleMoveRef.current.from) * t,
+        scaleMoveRef.current.from +
+          (scaleMoveRef.current.to - scaleMoveRef.current.from) * t,
       );
       if (positionMove.elapsed >= MOVE_MS && !arrivedRef.current) {
         arrivedRef.current = true;
@@ -168,7 +189,10 @@ export function TabletopShotgun({
 
     const rotationMove = rotationMoveRef.current;
     if (rotationMove.elapsed < rotationMove.duration) {
-      rotationMove.elapsed = Math.min(rotationMove.duration, rotationMove.elapsed + delta * 1000);
+      rotationMove.elapsed = Math.min(
+        rotationMove.duration,
+        rotationMove.elapsed + delta * 1000,
+      );
       const t = easeOutCubic(rotationMove.elapsed / rotationMove.duration);
       group.quaternion.slerpQuaternions(rotationMove.from, rotationMove.to, t);
     } else {
@@ -176,7 +200,8 @@ export function TabletopShotgun({
     }
 
     if (firing) {
-      const recoil = Math.sin((firingRef.current.elapsed / 200) * Math.PI) * 0.15;
+      const recoil =
+        Math.sin((firingRef.current.elapsed / 200) * Math.PI) * 0.15;
       if (mode === "pov") {
         const camera = CAMERA_POV[povSeat];
         const forward = new Vector3(
@@ -208,4 +233,4 @@ export function TabletopShotgun({
   );
 }
 
-useGLTF.preload(MODELS.tabletopShotgun);
+useGLTF.preload(MODELS.shotgunBase);

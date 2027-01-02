@@ -20,7 +20,7 @@ export interface ShotgunProps {
 
 export function Shotgun({ poseOverride, scale = 1 }: ShotgunProps) {
   const ref = useRef<Group>(null);
-  const { scene } = useGLTF(MODELS.shotgun);
+  const { scene } = useGLTF(MODELS.shotgunBase);
   const current = useAnimationQueue((s) => s.current);
   const poseName = poseOverride ?? poseNameForStep(current?.name ?? null);
   const pose = SHOTGUN_POSES[poseName] ?? SHOTGUN_POSES.idle!;

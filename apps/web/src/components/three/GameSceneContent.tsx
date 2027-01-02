@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import type { Object3D } from "three";
 import { Grid } from "@react-three/drei";
 import { Model } from "./Model";
 import { MODELS } from "@/lib/three/models";
@@ -5,7 +7,6 @@ import {
   SCENE_SCALE,
   SEATS,
   SEAT_ORDER,
-  CAMERA_TARGET,
   type SeatId,
 } from "@/lib/three/layout";
 import { Table } from "./Table";
@@ -13,6 +14,8 @@ import { HealthCounter } from "./HealthCounter";
 import { PlayerMonitor } from "./PlayerMonitor";
 import { TableLights } from "./TableLights";
 import { Shotgun } from "./Shotgun";
+import { HandAnchor, PovAnchor } from "./ShotgunAnchors";
+import { RotatorArms } from "./RotatorArms";
 import type { Item, ItemType, ShellType } from "@buckshot/types";
 import { CharacterHead } from "./CharacterHead";
 import { AimController } from "./AimController";
@@ -50,7 +53,7 @@ export interface GameSceneContentProps {
   onTargetSelect?: ((seat: SeatId) => void) | undefined;
   itemAnimations?: readonly ItemAnimationState[] | undefined;
   onItemAnimationComplete?: ((itemId: Item["id"]) => void) | undefined;
-  shotgunMode?: "on-table" | "pov";
+  shotgunMode?: "on-table" | "pov" | "held";
   shotgunLocked?: boolean;
   shotgunAimAt?: SeatId | null;
   shotgunFiring?: boolean;
@@ -87,7 +90,7 @@ export function GameSceneContent({
   showGrid = false,
   isShellMachineOpen = false,
   isShotgunLocked = false,
-  isBriefcaseOpen = false,
+  // isBriefcaseOpen = false,
   tableStep,
   currentSeat,
   mySeat,
@@ -110,6 +113,10 @@ export function GameSceneContent({
   onShoot,
 }: GameSceneContentProps) {
   const resolvedShotgunLocked = shotgunLocked ?? isShotgunLocked;
+  const tableAnchor = useRef<Object3D>(null);
+  const handAnchor = useRef<Object3D>(null);
+  const povAnchor = useRef<Object3D>(null);
+  const shotgunPovSeat = mySeat ?? povSeat ?? "N";
   const activeSeatSet = new Set(players.map((p) => p.seat));
   const turnProp: "left" | "right" = turnDirection === "ccw" ? "left" : "right";
   const inventoriesBySeat: Partial<Record<SeatId, readonly (Item | null)[]>> =
@@ -150,11 +157,17 @@ export function GameSceneContent({
 
       <group scale={SCENE_SCALE}>
         <Table
-          step={tableStep ?? -2}
+          step={4}
           speed={800}
           shellTypes={shellTypes}
           isShellMachineOpen={isShellMachineOpen}
-        />
+        >
+          {/* Shared frame of the arms and the gun lying between them. */}
+          <group position={[0, 1, 0]} rotation={[0, Math.PI / 4, 0]}>
+            <group ref={tableAnchor} />
+            <RotatorArms locked={resolvedShotgunLocked} />
+          </group>
+        </Table>
 
         <TableLights
           turn={turnProp}
@@ -204,15 +217,24 @@ export function GameSceneContent({
         })}
       </group>
 
+      <HandAnchor anchorRef={handAnchor} seat={shotgunHolderSeat ?? "N"} />
+      <PovAnchor
+        anchorRef={povAnchor}
+        seat={shotgunPovSeat}
+        aimAt={shotgunAimAt}
+      />
       <Shotgun
+        anchors={{
+          "on-table": tableAnchor,
+          held: handAnchor,
+          pov: povAnchor,
+        }}
         mode={
           shotgunMode === "on-table" && shotgunHolderSeat ? "held" : shotgunMode
         }
         holderSeat={shotgunHolderSeat}
         sawed={sawActive}
-        locked={resolvedShotgunLocked}
-        povSeat={mySeat ?? povSeat ?? "N"}
-        tableStep={tableStep ?? -2}
+        povSeat={shotgunPovSeat}
         aimAt={shotgunAimAt}
         firing={shotgunFiring}
         onArrival={onShotgunPickupComplete}

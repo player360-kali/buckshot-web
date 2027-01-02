@@ -132,6 +132,8 @@ export function applyTurnAction(
   });
   let newState: GameState = {
     ...outcome.newState,
+    // Every shot puts the gun back on the table, also when the turn stays.
+    turn: { ...outcome.newState.turn, shotgunPickedUp: false },
     lastAction: outcome.newState.lastAction
       ? { ...outcome.newState.lastAction, timestamp: now }
       : null,
